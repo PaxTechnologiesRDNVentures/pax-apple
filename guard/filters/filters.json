@@ -1,0 +1,61 @@
+{
+ "generated_at": "2026-10-17T12:30:54+00:00",
+ "lists": {
+  "pax-allow": {
+   "bytes": 210,
+   "entries": 1,
+   "file": "pax-allowlist.txt",
+   "format": "domains",
+   "kind": "allow",
+   "max_drop": 1.0,
+   "min_entries": 1,
+   "sha256": "f93900d9581e7bf74567e7b99d2f06fd5743e616846ded121a131e4b5e04b091"
+  },
+  "pax-block": {
+   "bytes": 8036411,
+   "entries": 1346107,
+   "file": "pax-block.txt.gz",
+   "format": "domains",
+   "kind": "block",
+   "max_drop": 0.1,
+   "min_entries": 1000000,
+   "restricted": true,
+   "sha256": "49b22642a0791526e4f4f9f8f9024fbe5a7b14691782c4e36f57914d239cfb52"
+  },
+  "pax-bypass": {
+   "bytes": 110318,
+   "entries": 16379,
+   "file": "pax-bypass.txt.gz",
+   "format": "domains",
+   "kind": "block",
+   "max_drop": 0.3,
+   "min_entries": 5000,
+   "restricted": false,
+   "sha256": "37fe2438ed7cd85c2e4bdd106568878b5791ff89ee5fb57714b0a84adc025be6"
+  },
+  "pax-nrd": {
+   "bytes": 7680,
+   "entries": 1319,
+   "file": "pax-nrd.txt.gz",
+   "format": "domains",
+   "kind": "block",
+   "max_drop": 0.6,
+   "min_entries": 100,
+   "optional": true,
+   "restricted": true,
+   "sha256": "70e28af02e4887ac08367dd0d57c38657a8f1a42856fd5a50f3def6c79072ddb"
+  },
+  "safesearch": {
+   "bytes": 30828,
+   "entries": 388,
+   "file": "safesearch_rules.csv",
+   "format": "csv",
+   "kind": "safesearch",
+   "max_drop": 0.1,
+   "min_entries": 300,
+   "sha256": "fee2c154e77c2676c8cc3fb86faa3b8627360ab1080267a877e43f941c121816"
+  }
+ },
+ "schema": "pax.lists.v1",
+ "version": "2026.1017.1"
+}
