@@ -19,8 +19,18 @@ and offers **Update now**; updates can't be switched off.
 ## How it works
 
 1. At most every 6 hours (or on **Update now**) pax-guard fetches `pax-update.json` from
-   `https://github.com/paxtechnologies/pax-apple/releases/latest/download/pax-update.json`, else the
+   `https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/latest/download/pax-update.json`, else the
    jsDelivr mirror (`@releases` branch).
+   **v0.8.41:** the channels, tried in this order (`guard/pax_update.py` `MANIFEST_URLS`, the same list in
+   `PaxCore/Updates.swift`): the GitHub release of `PaxTechnologiesRDNVentures/pax-apple`, its jsDelivr
+   mirror, `https://www.paxpeace.com/updates/pax-update.json`, then the release and jsDelivr mirror of the
+   repo's previous home `paxtechnologies/pax-apple`. Every channel is checked the same way (pinned Ed25519
+   key, schema, never older than the highest version seen, SHA-256 of what is installed), so a channel can
+   delay an update but can't change what gets installed. The first channel that answers with a valid
+   signed manifest is used. The signed parts list also names `https://www.paxpeace.com/updates/parts/<version>/`
+   last (`sign-release.py`, off with `--no-website-parts`); `scripts/stage-website-mirror.py` lays out the
+   signed manifest and parts for the website after checking them (every file under 20 MB; Cloudflare Pages
+   allows 25 MiB).
    **v0.8.6:** the update zip (about 75 MB with the bundled Python) is over jsDelivr's 20 MB per-file
    limit, so the mirror carries it as **parts** of at most 15 MiB (`parts/<version>/Pax-<v>.zip.part-NNN`
    on the `releases` branch, and the same files on the GitHub Release). The signed manifest lists each
@@ -52,11 +62,11 @@ Filter lists update separately and daily from the signed `lists-manifest.json` u
 
 ```json
 {"payload": {"schema": "pax.update.v1", "version": "0.8.1", "minimum_version": "0.8.0",
-             "url": "https://github.com/paxtechnologies/pax-apple/releases/download/v0.8.1/Pax-0.8.1.zip",
+             "url": "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.1/Pax-0.8.1.zip",
              "mirrors": [],
              "sha256": "<hex of the whole zip>", "size": 78123456, "published_at": "2026-10-20T00:00:00+00:00",
-             "parts": {"base_urls": ["https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.1/",
-                                     "https://github.com/paxtechnologies/pax-apple/releases/download/v0.8.1/"],
+             "parts": {"base_urls": ["https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.1/",
+                                     "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.1/"],
                        "files": [{"name": "Pax-0.8.1.zip.part-000", "size": 15728640, "sha256": "<hex>"}, "..."]}},
  "signature": "<base64 Ed25519 over the canonical payload>", "key_id": "<8 hex>"}
 ```
@@ -87,7 +97,7 @@ in UTF-8; Swift builds the same bytes (`SignedDocument.canonical`).
 3. Locally you can do the same by hand:
    ```sh
    python3 scripts/sign-release.py sign --zip mac-app/dist/Pax-0.8.6.zip --version 0.8.6 \
-       --parts-dir parts --part-base https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.6/ \
+       --parts-dir parts --part-base https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.6/ \
        --key-file /path/to/PAX_UPDATE_SIGNING_KEY.txt --out pax-update.json
    python3 scripts/sign-release.py verify pax-update.json --zip mac-app/dist/Pax-0.8.6.zip --parts-dir parts
    ```

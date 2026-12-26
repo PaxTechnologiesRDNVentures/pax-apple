@@ -37,7 +37,7 @@ def test_signed_manifest_is_accepted_by_guard(tmp_path, monkeypatch, pinned):
     doc = json.loads(out.read_text())
     payload = pax_signing.verify_document(doc)
     assert pax_update.validate_manifest(payload)["version"] == "0.8.1"
-    assert payload["url"] == "https://github.com/paxtechnologies/pax-apple/releases/download/v0.8.1/Pax-0.8.1.zip"
+    assert payload["url"] == "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.1/Pax-0.8.1.zip"
     assert payload["size"] == 1002
     assert sr.main(["verify", str(out), "--zip", str(z)]) == 0
     z.write_bytes(b"tampered")
@@ -73,12 +73,14 @@ def test_v086_sign_with_parts_and_verify(tmp_path, monkeypatch, pinned):
     z.write_bytes(bytes(range(256)) * 400)                       # 102400 bytes
     monkeypatch.setenv("PAX_UPDATE_SIGNING_KEY", base64.b64encode(SEED).decode())
     out, parts = tmp_path / "pax-update.json", tmp_path / "parts"
-    base = "https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.6/"
+    base = "https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.6/"
     assert sr.main(["sign", "--zip", str(z), "--version", "0.8.6", "--minimum-version", "0.8.0",
                     "--parts-dir", str(parts), "--part-base", base, "--part-size", "40000",
                     "--out", str(out)]) == 0
     payload = pax_signing.verify_document(json.loads(out.read_text()))
-    assert pax_update.validate_manifest(payload)["parts"]["base_urls"] == [base]
+    # v0.8.41: the www.paxpeace.com copy of the parts is named last.
+    assert pax_update.validate_manifest(payload)["parts"]["base_urls"] == [
+        base, "https://www.paxpeace.com/updates/parts/0.8.6/"]
     assert [p["size"] for p in payload["parts"]["files"]] == [40000, 40000, 22400]
     assert payload["mirrors"] == [] and payload["size"] == 102400
     assert sr.main(["verify", str(out), "--zip", str(z), "--parts-dir", str(parts)]) == 0

@@ -54,10 +54,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pax_signing  # noqa: E402
 
-REPO_SLUG = "paxtechnologies/pax-apple"
+# v0.8.41: update channels, tried in this order. Every channel is checked the same
+# way (Ed25519 signature by a pinned key, then validate_manifest, then the
+# highest-seen and SHA-256 checks), so a channel can only delay an update, never
+# change what gets installed. The repo's previous home stays last as a fallback.
+REPO_SLUG = "PaxTechnologiesRDNVentures/pax-apple"
+OLD_REPO_SLUG = "paxtechnologies/pax-apple"
+WEBSITE_UPDATES = "https://www.paxpeace.com/updates/"
 MANIFEST_URLS = [
     f"https://github.com/{REPO_SLUG}/releases/latest/download/pax-update.json",
     f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@releases/pax-update.json",
+    f"{WEBSITE_UPDATES}pax-update.json",
+    f"https://github.com/{OLD_REPO_SLUG}/releases/latest/download/pax-update.json",
+    f"https://cdn.jsdelivr.net/gh/{OLD_REPO_SLUG}@releases/pax-update.json",
 ]
 CHECK_INTERVAL = 6 * 3600
 CHECK_JITTER = 30 * 60          # spread Macs out so they don't all ask at once
@@ -65,7 +74,8 @@ BACKOFF_START, BACKOFF_MAX = 3600, 24 * 3600
 DEFER_MAX = 24 * 3600
 TRIAL_SECONDS = 180
 MAX_ZIP = 300 * 1024 * 1024
-# v0.8.6: jsDelivr serves files up to 20 MB from GitHub, so mirror parts stay below it.
+# v0.8.6: jsDelivr serves files up to 20 MB from GitHub, so mirror parts stay below it
+# (v0.8.41: also under Cloudflare Pages' 25 MiB per file, for the www.paxpeace.com copy).
 MAX_PART = 20 * 1000 * 1000
 MAX_PARTS = 64
 _PART_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")

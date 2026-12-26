@@ -43,7 +43,9 @@ workflow runs from this repository on GitHub Actions; anyone can read what it di
 ## What a Mac or server does with a pack
 
 pax-guard (Mac) and the DoH servers check `filter-pack.json` every 6 hours (GitHub release first, jsDelivr
-mirror second) and take a pack only if:
+mirror second; v0.8.41: then `https://www.paxpeace.com/filter-packs/`, then the release and jsDelivr mirror of
+the repo's previous home `paxtechnologies/pax-apple`, each checked the same way, `guard/filter_lists.py`
+`PACK_BASES`) and take a pack only if:
 
 - it is signed with a key in `pax_signing.FILTER_PUBLIC_KEYS_HEX` (the app update key is never accepted
   for a pack, and the filter key never for an app update);

@@ -85,11 +85,11 @@ final class V086bTests: XCTestCase {
     // MARK: Update manifest with mirror parts
 
     func testCanonicalJSONMatchesPythonForNestedParts() throws {
-        let doc = #"{"schema":"pax.update.v1","version":"0.8.6","size":31457281,"mirrors":[],"parts":{"base_urls":["https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.6/"],"files":[{"name":"Pax-0.8.6.zip.part-000","size":15728640,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"name":"Pax-0.8.6.zip.part-001","size":15728641,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}}"#
+        let doc = #"{"schema":"pax.update.v1","version":"0.8.6","size":31457281,"mirrors":[],"parts":{"base_urls":["https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.6/"],"files":[{"name":"Pax-0.8.6.zip.part-000","size":15728640,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"name":"Pax-0.8.6.zip.part-001","size":15728641,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}}"#
         let obj = try JSONSerialization.jsonObject(with: Data(doc.utf8))
         // pax_signing.canonical() of the same payload, byte for byte.
         XCTAssertEqual(SignedDocument.canonical(obj),
-                       #"{"mirrors":[],"parts":{"base_urls":["https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.6/"],"files":[{"name":"Pax-0.8.6.zip.part-000","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":15728640},{"name":"Pax-0.8.6.zip.part-001","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":15728641}]},"schema":"pax.update.v1","size":31457281,"version":"0.8.6"}"#)
+                       #"{"mirrors":[],"parts":{"base_urls":["https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.6/"],"files":[{"name":"Pax-0.8.6.zip.part-000","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":15728640},{"name":"Pax-0.8.6.zip.part-001","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":15728641}]},"schema":"pax.update.v1","size":31457281,"version":"0.8.6"}"#)
     }
 
     func testManifestWithPartsStillDecodes() throws {

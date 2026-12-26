@@ -22,7 +22,7 @@ a server/developer dependency, or data.
 |---|---|---|
 | CleanBrowsing Family DoH (`doh.cleanbrowsing.org/doh/family-filter/`) | Mac: pax-guard's first upstream. iPhone/iPad: the profile's DNS (direct DoH; there is no forwarder on iOS). | Mac + iPhone |
 | AdGuard Family DoH (`family.adguard-dns.com`) | Mac only: fallback upstream when CleanBrowsing fails. Never plain DNS: if both fail, SERVFAIL. | Mac |
-| GitHub Releases + jsDelivr (`cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases`, `@pax-lists`) | Signed app updates and filter-list updates. v0.8.6: jsDelivr carries the app zip as signed parts under its 20 MB per-file limit ([UPDATES.md](UPDATES.md)) | Mac |
+| GitHub Releases + jsDelivr (`cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases`, `@filter-packs`; v0.8.41: also www.paxpeace.com `/updates/` and `/filter-packs/`, then the repo's previous home `paxtechnologies/pax-apple` as a fallback) | Signed app updates and filter-list updates. v0.8.6: jsDelivr carries the app zip as signed parts under its 20 MB per-file limit ([UPDATES.md](UPDATES.md)) | Mac |
 | CleanBrowsing Adult DoH (`doh.cleanbrowsing.org/doh/adult-filter/`) | v0.8.6, Mac only: YouTube's own names while the user has YouTube Restricted Mode off (same server and addresses as Family; it doesn't force Restricted Mode). Falls back to AdGuard Family (which restricts again), else SERVFAIL | Mac |
 | Apple Configurator `cfgutil` (Automation Tools) | Supervising and setting up iPhones/iPads | Mac app, iPhone flow |
 | libimobiledevice `idevicebackup2` (LGPL-2.1-or-later) | Nothing by default since v0.8.6. Only when a developer sets `PAX_IDEVICEBACKUP2`, as a separate program. | developers |

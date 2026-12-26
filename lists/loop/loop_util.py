@@ -24,7 +24,7 @@ for p in (str(GUARD), str(COMMON), str(LISTS)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-UA = "pax-filter-loop/1.0 (+https://github.com/paxtechnologies/pax-apple)"
+UA = "pax-filter-loop/1.0 (+https://github.com/PaxTechnologiesRDNVentures/pax-apple)"
 
 
 def log(msg: str) -> None:

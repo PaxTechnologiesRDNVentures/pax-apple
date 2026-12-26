@@ -1,4 +1,4 @@
-# Pax Peace (Apple), v0.8.40
+# Pax Peace (Apple), v0.8.41
 
 **Less scrolling. More living.**
 

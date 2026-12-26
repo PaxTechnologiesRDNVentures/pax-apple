@@ -72,14 +72,22 @@ from domain_matcher import SmallSuffixSet, SuffixMatcher  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 BUNDLED_DIR = HERE / "filters"
-REPO_SLUG = "paxtechnologies/pax-apple"
+REPO_SLUG = "PaxTechnologiesRDNVentures/pax-apple"
+OLD_REPO_SLUG = "paxtechnologies/pax-apple"
+WEBSITE_FILTER_PACKS = "https://www.paxpeace.com/filter-packs/"
 # v0.8.19 filter packs. Primary: the rolling "filter-pack" release. Mirror: jsDelivr
 # serving the orphan `filter-packs` branch the same workflow pushes. List files in a
 # pack are content-addressed ("object" names carry their SHA-256), so a mirror that
 # lags behind still serves files that match the manifest it serves.
+# v0.8.41: tried in this order, each checked the same way (filter-pack signing key,
+# schema, never older than the lists in use, each file's SHA-256): the repo's new
+# home, its jsDelivr mirror, a copy on www.paxpeace.com, then the repo's previous home.
 PACK_BASES = [
     f"https://github.com/{REPO_SLUG}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@filter-packs/",
+    WEBSITE_FILTER_PACKS,
+    f"https://github.com/{OLD_REPO_SLUG}/releases/download/filter-pack/",
+    f"https://cdn.jsdelivr.net/gh/{OLD_REPO_SLUG}@filter-packs/",
 ]
 LISTS_BASES = PACK_BASES          # (name kept for callers written before 0.8.19)
 PACK_MANIFEST = "filter-pack.json"

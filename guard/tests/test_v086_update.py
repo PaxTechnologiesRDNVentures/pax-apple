@@ -26,9 +26,9 @@ import pax_signing  # noqa: E402
 import pax_update as pu  # noqa: E402
 from test_v08_update import PUB, SEED, URL, ZIP_URL, setup  # noqa: E402
 
-MIRROR_MANIFEST = "https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/pax-update.json"
-JSD = "https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/parts/0.8.1/"
-GH = "https://github.com/paxtechnologies/pax-apple/releases/download/v0.8.1/"
+MIRROR_MANIFEST = "https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/pax-update.json"
+JSD = "https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.1/"
+GH = "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.1/"
 JSDELIVR_LIMIT = 20 * 1024 * 1024
 
 
@@ -129,13 +129,13 @@ def test_mirror_alone_reassembles_the_parts(tmp_path):
     data = big_zip()
     m = release(tmp_path, s, data)
     cdn.down.add("github.com")
-    s.urls["https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/Pax-0.8.1.zip"] = data   # what 0.8.5 used
+    s.urls["https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/Pax-0.8.1.zip"] = data   # what 0.8.5 used
     st = up.check(force=True)
     assert st["state"] == "trial", st
     assert unpacked == [hashlib.sha256(data).hexdigest()] == [m["sha256"]]
     # the whole zip from jsDelivr would have been refused (403): only parts work there
     with pytest.raises(OSError, match="20 MB"):
-        cdn.fetch("https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/Pax-0.8.1.zip")
+        cdn.fetch("https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/Pax-0.8.1.zip")
 
 
 def test_a_bad_part_on_the_mirror_falls_through_to_the_next_base(tmp_path):
