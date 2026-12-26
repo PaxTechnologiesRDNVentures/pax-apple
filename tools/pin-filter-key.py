@@ -14,7 +14,7 @@ def pin(hex_key: str, path: Path = PATH) -> None:
     if not re.fullmatch(r"[0-9a-f]{64}", key):
         raise SystemExit("a filter public key is 64 hex characters (32 bytes)")
     text = path.read_text()
-    new, n = re.subn(r'(FILTER_PUBLIC_KEYS_HEX = \[\n    ")[0-9a-f_A-Z]+(",\n\])', rf"\g<1>{key}\g<2>", text)
+    new, n = re.subn(r'FILTER_PUBLIC_KEYS_HEX = \[\n.*?\n\]', f'FILTER_PUBLIC_KEYS_HEX = [\n    "{key}",\n]', text, flags=re.S)
     if n != 1:
         raise SystemExit("FILTER_PUBLIC_KEYS_HEX not found in the expected shape")
     path.write_text(new)

@@ -74,7 +74,7 @@ def test_keys_are_separate_and_pinned():
     import importlib
     fresh = importlib.reload(pax_signing)
     try:
-        assert len(fresh.FILTER_PUBLIC_KEYS_HEX) == 1 and len(bytes.fromhex(fresh.FILTER_PUBLIC_KEYS_HEX[0])) == 32
+        assert 1 <= len(fresh.FILTER_PUBLIC_KEYS_HEX) <= 2 and all(len(bytes.fromhex(k)) == 32 for k in fresh.FILTER_PUBLIC_KEYS_HEX)  # 0.8.41: old + new key
         assert not set(fresh.FILTER_PUBLIC_KEYS_HEX) & set(fresh.PUBLIC_KEYS_HEX)
         assert fresh.FILTER_CONTEXT == b"pax-filter-pack-v1"
     finally:

@@ -40,6 +40,7 @@ PUBLIC_KEYS_HEX = [
 FILTER_CONTEXT = b"pax-filter-pack-v1"
 FILTER_PUBLIC_KEYS_HEX = [
     "c67f5aaf3efa12453d83ad4c6993b16066425e3afe84d37fb2267492a6b9b846",
+    "58a4712d6f13015f4ef7c10b2720f2663f8c2536f474bb20ea77dabf09fd7c9f",  # 0.8.41: new filter key (Dec 2026), old key kept
 ]
 
 
