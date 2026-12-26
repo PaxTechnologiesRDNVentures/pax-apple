@@ -26,6 +26,9 @@ live and checked by its homepage on the date in the file's header):
   pax-block-extra.txt.gz   ShadowWhisperer "Adult" names (Unlicense) whose
                            homepage labels itself for adults or shows
                            restricted content. Added to pax-block.
+  pax-block-reviewed.txt.gz (2026-12-26) names reviewed by hand (homepage
+                           title or redirect, else an unambiguous name).
+                           Added to pax-block.
   pax-bypass-extra.txt.gz  UT1 "redirector" names (CC BY-SA 4.0) whose
                            homepage is a working web proxy or proxy list.
                            Added to pax-bypass (an exception may free them).
@@ -239,9 +242,11 @@ def build_block(sources_dir: Path | None, extra_block=(), extra_bypass=(),
     stats["pax_always"] = len(always)
     extra = read_verified("pax-block-extra.txt.gz")
     stats["verified_block_extra"] = len(extra)
+    reviewed = read_verified("pax-block-reviewed.txt.gz")   # 2026-12-26: hand-reviewed additions
+    stats["verified_block_reviewed"] = len(reviewed)
     loop_block = {n for n in (clean_name(x) for x in extra_block) if n}
     stats["loop_block_extra"] = len(loop_block)
-    union |= set(hand) | set(zones) | set(extra) | loop_block
+    union |= set(hand) | set(zones) | set(extra) | set(reviewed) | loop_block
     exclude, allow = set(read_local_list("pax-exclude.txt")), set(read_local_list("pax-allowlist.txt"))
     held = {n for n in (clean_name(x) for x in remove) if n}
     if held:      # an entry held back takes its subdomain entries with it

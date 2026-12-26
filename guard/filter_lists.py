@@ -246,7 +246,7 @@ class FilterSet:
 
     v0.8.18: `name_rules` (restricted) and `bypass_rules` (an exception may
     free them) are name rules applied to every lookup, after the lists:
-    FilterStore.load() adds pax_restricted.lookup_rule() and
+    FilterStore.load() adds pax_restricted.lookup_rule(), mirror_rule() (2026-12-26) and
     bypass_name_rule()."""
 
     def __init__(self, block: list, allow: SmallSuffixSet, safesearch: dict[str, str],
@@ -450,7 +450,8 @@ class FilterStore:
         # update), not with the list manifest.
         info["name_rules"] = True
         return FilterSet(block, SmallSuffixSet(allow_names), safesearch, kw_rules, info, restricted=restricted,
-                         name_rules=[pr.lookup_rule()], bypass_rules=[pr.bypass_name_rule()])
+                         name_rules=[pr.lookup_rule(), pr.mirror_rule()],
+                         bypass_rules=[pr.bypass_name_rule()])
 
     def plugins(self) -> list[tuple[Path, dict]]:
         out = []

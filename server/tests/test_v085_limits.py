@@ -73,8 +73,8 @@ def removal(env, h, dev):
 
 # ------------------------------------------------------------------ version
 def test_version_is_085(env):
-    assert __version__ == "0.8.41"
-    assert env.client.get("/v1/health").json()["version"] == "0.8.41"
+    assert __version__ == "0.8.42"
+    assert env.client.get("/v1/health").json()["version"] == "0.8.42"
 
 
 # ---------------------------------------------------------------- client IP

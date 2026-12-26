@@ -91,48 +91,52 @@ BLOCK_PAGE_IPS = frozenset({"0.0.0.0", "::", "146.112.61.104", "146.112.61.105",
                             "146.112.61.107", "146.112.61.108", "146.112.61.110"})
 
 _DATA = """
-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
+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
 """
 
 
@@ -316,9 +320,45 @@ class BypassNameRule:
         return label in self._labels or any(w in label for w in self._contains)
 
 
+class MirrorRule:
+    """2026-12-26: one site family's mirror names. Each family has a short stem
+    and the words its mirrors pair it with; a hit is a registrable label that is
+    stem + word or word + stem, optionally followed by up to three digits (the
+    mirrors number themselves). Narrow on purpose: a bare stem, or a stem with
+    any other word, never matches. Names in or under `exclude` never match.
+    Checked on the Tranco top 1M (no new hit in the top 10k): docs/FILTER_LISTS.md."""
+
+    def __init__(self, families: Iterable = (), exclude: Iterable[str] = ()):
+        alts = []
+        for fam in families:
+            stem = str(fam.get("stem", "")).strip().lower()
+            words = sorted({w.strip().lower() for w in fam.get("words", ()) if w.strip()}, key=len, reverse=True)
+            if not stem or not words:
+                continue
+            kw = "|".join(map(re.escape, words))
+            st = re.escape(stem)
+            alts.append(rf"{st}(?:{kw})|(?:{kw}){st}")
+        self._re = re.compile(rf"^(?:{'|'.join(alts)})[0-9]{{0,3}}$") if alts else None
+        self._exclude = frozenset(e.strip(".").lower() for e in exclude if e.strip("."))
+
+    def match(self, name: str) -> bool:
+        name = name.strip(".").lower()
+        if self._re is None or not name or _excluded(name, self._exclude):
+            return False
+        label = registrable_label(name)
+        if not label or label.startswith("xn--"):
+            return False
+        return bool(self._re.match(label))
+
+
 def lookup_rule() -> LookupRule:
     d = data().get("lookup_rule") or {}
     return LookupRule(d.get("words", ()), d.get("allow_words", ()), d.get("exclude", ()))
+
+
+def mirror_rule() -> MirrorRule:
+    d = data().get("mirror_rule") or {}
+    return MirrorRule(d.get("families", ()), d.get("exclude", ()))
 
 
 def bypass_name_rule() -> BypassNameRule:
@@ -363,6 +403,7 @@ class RestrictedCheck:
         self._tlds = restricted_tlds() if use_builtin else frozenset()
         self._name_rule = name_rule() if use_builtin else None
         self._lookup_rule = lookup_rule() if use_builtin else None
+        self._mirror_rule = mirror_rule() if use_builtin else None
 
     def reason(self, name: str) -> Optional[str]:
         name = name.strip(".").lower()
@@ -377,6 +418,8 @@ class RestrictedCheck:
             if self._name_rule is not None and "." in s and self._name_rule.match(s):
                 return "name-rule"
         if self._lookup_rule is not None and self._lookup_rule.match(name):
+            return "name-rule"
+        if self._mirror_rule is not None and self._mirror_rule.match(name):
             return "name-rule"
         for st in self.sets:
             m = getattr(st, "match", None)
@@ -446,7 +489,7 @@ def doh_lookup(url: str = CLEANBROWSING_FAMILY_DOH, timeout: float = 5.0) -> Cal
     def lookup(wire: bytes) -> bytes:
         req = urllib.request.Request(url, data=wire, method="POST", headers={
             "Content-Type": "application/dns-message", "Accept": "application/dns-message",
-            "User-Agent": "pax/0.8.41"})
+            "User-Agent": "pax/0.8.42"})
         with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (fixed https URL)
             return r.read()
     return lookup

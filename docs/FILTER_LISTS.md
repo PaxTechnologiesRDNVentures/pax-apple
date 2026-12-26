@@ -66,8 +66,22 @@ Two inputs in `lists/verified/` (gzipped; one name per line; header says where e
   on the build date, was a working web proxy or a public proxy list (not parked, not for sale, not a paid
   proxy network). Most of that category is dead or reused by unrelated sites, so it is never used unchecked.
 
-Both are refreshed by hand with the maintainer's checking tools (not in the repo, as they hold the
+The first two are refreshed by hand with the maintainer's checking tools (not in the repo, as they hold the
 matching words in plain text); `lists/build.py` fails if either file is missing.
+
+* `pax-block-reviewed.txt.gz` (v0.8.42): 26 names reviewed by hand on 2026-12-26 (homepage title or
+  redirect where the page loaded, else an unambiguous name). Hosts are added, not their shared parents.
+
+## Site-family mirror rule (v0.8.42)
+
+Some restricted sites run hundreds of mirror names built from a short stem and an everyday word, in either
+order, often numbered (stem + word, word + stem, then up to three digits). `pax_restricted.mirror_rule()`
+matches exactly those registrable labels for each family kept (encoded) in `common/pax_restricted.py`, with
+an exclusion list for unrelated names that share the stem. A bare stem, or a stem with any other word, never
+matches. It is restricted, like the other name rules, and ships with the code (Mac and servers).
+Checked on the Tranco top 1M (2026-12-26): 102 hits already blocked by the lists, 0 new hits in the top 10k,
+the new hits further down all members of the same family by name; unrelated names sharing the stem (a
+social app's link and CDN hosts) are in the exclusion list.
 
 ## Measuring against a reference resolver
 
