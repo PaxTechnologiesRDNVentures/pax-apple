@@ -1,13 +1,16 @@
 # Filter packs (v0.8.19; v0.8.43: the loop runs on Pax's own server)
 
-Pax's filter improves itself every night with no person and no outside service in the loop. Since
+Pax's filter improves itself every 2 weeks (nightly until 27 Dec 2026) with no person and no outside service in the loop. Since
 v0.8.43 it runs on Pax's api server, from the signed release the server is running, not on GitHub
 Actions (the workflow is gone and is not to come back). The code is all in this repository.
 
 ## Where the loop runs (v0.8.43)
 
 - `lists/loop/server/pax-filter-loop.timer` starts `pax-filter-loop.service` at 03:00 UTC (up to 10
-  minutes later, and at boot if a night was missed). It runs `lists/loop/nightly.py run` from
+  minutes later, and at boot if a day was missed). Every 2 weeks: the timer fires daily and the service's
+  `ExecCondition` skips the run unless the last good run (`/var/lib/pax-loop/last-success`, touched by
+  `ExecStartPost` only after a run that published) is 13 days old or more, so a pack comes every 14 days
+  and a failed run is retried the next day. It runs `lists/loop/nightly.py run` from
   `/opt/pax/current/src` (only ever a signed tag, installed by pax-server-update) as the user `paxloop`
   (no login, no sudo, writes only `/var/lib/pax-loop` and `/var/www/filter-packs`).
 - Before the run, as root, `nightly.py stage-in-use` copies the lists the server uses now
@@ -39,7 +42,7 @@ Actions (the workflow is gone and is not to come back). The code is all in this 
 
 ## How the loop works
 
-1. **03:00 UTC every night**, `lists/loop/nightly.py` runs `lists/loop/run.py` (see above).
+1. **03:00 UTC every 2 weeks**, `lists/loop/nightly.py` runs `lists/loop/run.py` (see above).
 2. **Refresh**: it downloads the sources Pax's lists are built from (see [FILTER_LISTS.md](FILTER_LISTS.md)),
    the newly registered domains and the Tranco top 1M.
 3. **Check new candidates**: names that appeared in the two checked sources (restricted content and web

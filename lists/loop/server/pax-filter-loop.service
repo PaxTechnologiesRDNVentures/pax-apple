@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Pax's nightly filter pack (v0.8.43), on the api server. lists/loop/nightly.py,
+# Pax's filter pack, every 2 weeks (v0.8.43; every 2 weeks since 27 Dec 2026), on the api server. lists/loop/nightly.py,
 # docs/FILTER_PACKS.md "Where the loop runs". Installed by lists/loop/server/install.py.
 [Unit]
-Description=Pax nightly filter pack (tests, build, gates, sign, publish)
+Description=Pax filter pack every 2 weeks (tests, build, gates, sign, publish)
 Wants=network-online.target
 After=network-online.target
 
@@ -13,9 +13,15 @@ Group=paxloop
 # The filter key: a root-only file (hex of the 32-byte Ed25519 seed), handed to this
 # service only, as $CREDENTIALS_DIRECTORY/pax-filter-key. Never in the environment.
 LoadCredential=pax-filter-key:/etc/credstore/pax-filter-key
+# Every 2 weeks: skip (not fail) unless the last good run was 13 days ago or more (the
+# timer fires daily, so the next run is day 14). No stamp yet: run. A failed run leaves no
+# new stamp, so it is retried the next day.
+ExecCondition=/bin/sh -c 'test ! -e /var/lib/pax-loop/last-success || test -n "$$(find /var/lib/pax-loop/last-success -mmin +18720)"'
 # As root, before the run: copy the lists this server uses now (the loop's floor).
 ExecStartPre=+/usr/bin/python3 /opt/pax/current/src/lists/loop/nightly.py stage-in-use
 ExecStart=/opt/pax-loop/venv/bin/python /opt/pax/current/src/lists/loop/nightly.py run
+# Only after a good run (signed, published, read back): the stamp the 2-week check reads.
+ExecStartPost=/usr/bin/touch /var/lib/pax-loop/last-success
 Environment=PYTHONDONTWRITEBYTECODE=1
 Nice=10
 IOSchedulingClass=idle

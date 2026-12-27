@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
+# Every 2 weeks (since 27 Dec 2026): the timer fires daily at 03:00 UTC and the service's
+# ExecCondition skips the run unless the last good pack is 13 days old or more, so packs
+# come every 14 days and a failed run is retried the next day. A missed day runs at boot.
 [Unit]
-Description=Pax nightly filter pack at 03:00 UTC
+Description=Pax filter pack every 2 weeks at 03:00 UTC
 
 [Timer]
 OnCalendar=*-*-* 03:00:00 UTC

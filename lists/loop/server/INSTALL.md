@@ -1,4 +1,4 @@
-# Installing the nightly filter loop on pax-api (v0.8.43)
+# Installing the filter loop on pax-api (v0.8.43; every 2 weeks since 27 Dec 2026)
 
 Once, on the api server (api.paxpeace.com), as root, after pax-server-update has installed 0.8.43
 (`/opt/pax/current/src/server/pax_server/__init__.py` says 0.8.43). Every command below can be typed
@@ -27,7 +27,10 @@ into the Hetzner web console: none uses `& | " : $`.
 
        python3 /opt/pax/current/src/lists/loop/server/install.py --dry-run
 
-4. The first real run (the timer does this every night at 03:00 UTC):
+4. The first real run. After it, the timer makes a new pack every 2 weeks at 03:00 UTC: it fires
+   daily, and the service skips the run unless the last good run (the stamp
+   `/var/lib/pax-loop/last-success`) is 13 days old or more. A failed run leaves no stamp, so it is
+   retried the next day. To run again sooner, delete the stamp first.
 
        systemctl start --no-block pax-filter-loop.service
        journalctl -fu pax-filter-loop
@@ -37,6 +40,11 @@ into the Hetzner web console: none uses `& | " : $`.
 
 5. Website: add `lists/loop/server/website-_redirects` to the Cloudflare Pages site as `_redirects` (one
    upload with the rest of the site) so `www.paxpeace.com/filter-packs/` redirects to the server.
+
+On pax-api the 2-week schedule was first set by hand (27 Dec 2026) as drop-ins,
+`/etc/systemd/system/pax-filter-loop.timer.d/override.conf` and
+`/etc/systemd/system/pax-filter-loop.service.d/fortnightly.conf`. `install.py` removes them, since the
+units carry the same schedule now. pax-server-update never touches the units or drop-ins.
 
 Undo: `systemctl disable --now pax-filter-loop.timer`, restore the Caddyfile backup and
 `systemctl reload caddy`. The published packs stay valid; clients keep the newest they took.

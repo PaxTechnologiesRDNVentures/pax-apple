@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Install Pax's nightly filter loop on the api server (v0.8.43). Run as root:
+"""Install Pax's filter loop (a pack every 2 weeks) on the api server (v0.8.43). Run as root:
 
     python3 /opt/pax/current/src/lists/loop/server/install.py
 
@@ -134,6 +134,14 @@ def main(argv=None) -> int:
 
     for u in UNITS:
         shutil.copyfile(HERE / u, Path("/etc/systemd/system") / u)
+    # 27 Dec 2026: the 2-week schedule was first set on pax-api by hand, as drop-ins. The
+    # units above carry it now, so the hand drop-ins go (same schedule, one place).
+    for u, conf in (("pax-filter-loop.timer", "override.conf"), ("pax-filter-loop.service", "fortnightly.conf")):
+        d = Path("/etc/systemd/system") / (u + ".d")
+        if (d / conf).exists():
+            (d / conf).unlink()
+            if not any(d.iterdir()):
+                d.rmdir()
 
     if not a.no_caddy and CADDYFILE.exists():
         old = CADDYFILE.read_text()

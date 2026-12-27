@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import sys
+import time
 import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
@@ -314,6 +315,38 @@ def test_units_shape():
     assert "ExecStart=/opt/pax-loop/venv/bin/python /opt/pax/current/src/lists/loop/nightly.py run" in svc
     assert "PAX_FILTER_SIGNING_KEY" not in svc and "PAX_UPDATE_SIGNING_KEY" not in svc
     assert "OnCalendar=*-*-* 03:00:00 UTC" in tmr and "Persistent=true" in tmr
+
+
+def test_packs_every_two_weeks():
+    # Ruben, 27 Dec 2026: a pack every 2 weeks, not every night. The timer fires daily;
+    # the service skips unless the last good run is 13+ days old; only a good run stamps.
+    svc = (LOOP / "server" / "pax-filter-loop.service").read_text()
+    cond = [l for l in svc.splitlines() if l.startswith("ExecCondition=")]
+    assert len(cond) == 1 and "/var/lib/pax-loop/last-success" in cond[0] and "-mmin +18720" in cond[0]
+    assert "$$(" in cond[0]                     # systemd must not expand it itself
+    assert 18720 == 13 * 24 * 60
+    assert "ExecStartPost=/usr/bin/touch /var/lib/pax-loop/last-success" in svc
+    assert svc.index("ExecStart=") < svc.index("ExecStartPost=")
+
+
+def test_the_two_week_check(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("find"):
+        return
+    svc = (LOOP / "server" / "pax-filter-loop.service").read_text()
+    line = [l for l in svc.splitlines() if l.startswith("ExecCondition=")][0]
+    script = line.split("-c ", 1)[1].strip("'").replace("$$", "$").replace("/var/lib/pax-loop", str(tmp_path))
+    ok = lambda: subprocess.run(["/bin/sh", "-c", script]).returncode == 0
+    stamp = tmp_path / "last-success"
+    assert ok()                                 # never run: run
+    stamp.touch()
+    assert not ok()                             # just ran: skip
+    old = time.time() - 12 * 86400
+    os.utime(stamp, (old, old))
+    assert not ok()                             # 12 days: skip
+    old = time.time() - (13 * 86400 + 3600)
+    os.utime(stamp, (old, old))
+    assert ok()                                 # 13 days and more: run
 
 
 def test_the_github_filter_workflow_is_gone():
