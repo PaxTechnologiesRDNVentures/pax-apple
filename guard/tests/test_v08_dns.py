@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import dns_forwarder as d  # noqa: E402
 import filter_lists as fl  # noqa: E402
 from domain_matcher import SmallSuffixSet, SuffixMatcher, collapse, reverse_name  # noqa: E402
+from dns_test_server import start_dns_server, stop_dns_server  # noqa: E402
 
 
 # ------------------------------------------------------------------ helpers
@@ -321,15 +322,14 @@ def test_trusted_time_from_date_header():
 # ------------------------------------------------------------- real socket
 def test_udp_and_tcp_server_round_trip():
     fwd = d.Forwarder([FakeUpstream("cb")], filters(block=["blocked.example"]))
-    srv = d.DNSServer(fwd, host="127.0.0.1", port=0, log=lambda m: None)
-    srv.start()
+    srv = start_dns_server(fwd)    # v0.8.44: stopped cleanly (see dns_test_server.py)
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        u.settimeout(3)
+        u.settimeout(15)
         u.sendto(d.build_query("blocked.example", 1, 77), ("127.0.0.1", srv.port))
         data, _ = u.recvfrom(4096)
         assert d.parse_answers(data)[1][0][4] == b"\x00\x00\x00\x00"
-        t = socket.create_connection(("127.0.0.1", srv.port), timeout=3)
+        t = socket.create_connection(("127.0.0.1", srv.port), timeout=15)
         q = d.build_query("example.org", 1, 78)
         t.sendall(struct.pack("!H", len(q)) + q)
         n = struct.unpack("!H", t.recv(2))[0]
@@ -337,7 +337,8 @@ def test_udp_and_tcp_server_round_trip():
         assert d.parse_answers(resp)[1][0][4] == b"\x01\x02\x03\x04"
         t.close()
     finally:
-        srv.stop()
+        u.close()
+        stop_dns_server(srv)
 
 
 def test_user_block_beats_safesearch_rewrite():

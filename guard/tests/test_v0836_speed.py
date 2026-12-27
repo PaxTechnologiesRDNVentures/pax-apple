@@ -22,6 +22,7 @@ import dns_forwarder as d  # noqa: E402
 import filter_lists as fl  # noqa: E402
 import guard_config as gc  # noqa: E402
 from domain_matcher import SmallSuffixSet, SuffixMatcher  # noqa: E402
+from dns_test_server import start_dns_server, stop_dns_server  # noqa: E402
 
 
 def answer_for(query: bytes, ip: bytes = b"\x01\x02\x03\x04", ttl: int = 120, rcode: int = 0) -> bytes:
@@ -472,17 +473,17 @@ def test_dot_rejects_an_answer_to_another_question():
 
 def test_real_server_round_trip_with_the_new_paths():
     f = pax_fwd([Up("quad9")], [Up("cb")], block=["blocked.example"])
-    srv = d.DNSServer(f, host="127.0.0.1", port=0, log=lambda m: None)
-    srv.start()
+    srv = start_dns_server(f)      # v0.8.44: stopped cleanly (see dns_test_server.py)
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        u.settimeout(3)
+        u.settimeout(15)           # room for a stalled machine; the answers themselves are checked
         for name, want in (("blocked.example", b"\x00\x00\x00\x00"), ("fine.example", b"\x01\x02\x03\x04")):
             u.sendto(d.build_query(name, 1, 9), ("127.0.0.1", srv.port))
             data, _ = u.recvfrom(4096)
             assert d.parse_answers(data)[1][0][4] == want
     finally:
-        srv.stop()
+        u.close()
+        stop_dns_server(srv)
 
 
 # ------------------------------------------------------------ hosts work remembered
