@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Pax's nightly filter workflow (.github/workflows/filter-loop.yml). No person
+"""Pax's nightly filter loop (v0.8.43: runs on Pax's own server, lists/loop/nightly.py
+and lists/loop/server/; it no longer runs on GitHub Actions). No person
 and no outside service is in the loop: every night it refreshes the sources,
 checks new candidates by their homepage, builds the lists reproducibly, runs the
 gates, and leaves a pack ready to sign only if every gate passes.
@@ -187,6 +188,45 @@ def tranco(fetch=lu.fetch) -> tuple[list[str], str]:
     return names, lu.sha256(data)
 
 
+CONSENSUS_SOURCES = ("list_a", "list_b", "list_c")   # + the checked source (verify_block_url)
+CONSENSUS_MIN = 2
+CONSENSUS_TOP = 200_000
+
+
+def consensus_candidates(src: Path, checked: list[str], top: list[str], text=None) -> list[str]:
+    """v0.8.43 (filter-90's pipeline, made nightly): names that at least two of the
+    restricted-content sources agree on (Pax's two build lists, the trimmed category
+    list and the checked list), not in or under a Tranco top-200k name. Pax may
+    already block most of them; the caller drops those. Each one still needs the
+    strict homepage confirmation (homepage.consensus_verdict). The held-out
+    benchmark's lists are never a source here."""
+    text = text or (lambda sid: build.source_text(sid, src))
+    strip = lambda n: n[4:] if n.startswith("www.") else n  # noqa: E731
+    counts: dict = {}
+    small = [{strip(n) for n in checked}]
+    for sid in ("list_a", "list_b"):
+        small.append({strip(n) for n in build.parse_names(text(sid), allow_single_label=False)})
+    for names in small:
+        for n in names:
+            counts[n] = counts.get(n, 0) + 1
+    # The category list is large: only count names another source already has.
+    seen = set()
+    for raw in text("list_c").splitlines():
+        n = build.clean_name(raw)
+        if n and "." in n:
+            n = strip(n)
+            if n in counts and n not in seen:
+                seen.add(n)
+                counts[n] += 1
+    ranked = set(top[:CONSENSUS_TOP])
+
+    def ranked_or_under(n):
+        parts = n.split(".")
+        return any(".".join(parts[i:]) in ranked for i in range(len(parts) - 1))
+
+    return sorted(n for n, c in counts.items() if c >= CONSENSUS_MIN and not ranked_or_under(n))
+
+
 def verification_candidates(fetch=lu.fetch) -> tuple[list[str], list[str]]:
     """(restricted candidates, proxy candidates) from the two checked sources."""
     block = build.parse_names(fetch(pr.source("verify_block_url")).decode("utf-8", "ignore"),
@@ -366,11 +406,33 @@ def run(args) -> int:
     rng = random.Random(version)
     dropped: list = []
     try:
-        last_payload, last_files = pack.fetch_published()
+        # v0.8.43: every channel (and the server's own publish directory) is asked;
+        # the newest signed pack is "last". The lists a server uses now and the
+        # bundled lists are floors too: tightening only, nothing they block is dropped.
+        last_payload, last_files, last_base = pack.fetch_last(args.pack_base or None)
+        bundled_files = {lid: dec.bundled_bytes(lid) for lid in pack.PACK_LISTS}
+        floors = [last_files, bundled_files]
+        in_use_version = None
+        for d in args.floor_dir or []:
+            man, files = pack.read_in_use(Path(d))
+            if args.require_floor and not all(files.get(lid) for lid in ("pax-block", "pax-bypass")):
+                raise RuntimeError(f"the lists in use ({d}) could not be read: refusing to build without that floor")
+            if files:
+                floors.append(files)
+                v = (man or {}).get("version")
+                if fl.version_key(v) > fl.version_key(in_use_version):
+                    in_use_version = v
         last_version = (last_payload or {}).get("version") or pack.bundled_manifest()["version"]
+        if fl.version_key(in_use_version) > fl.version_key(last_version):
+            last_version = in_use_version
         result["last_version"] = last_version
-        log(f"last published pack: {last_version} ({'pack' if last_payload else 'bundled lists'})")
-        last_lists = {lid: last_files.get(lid) or dec.bundled_bytes(lid) for lid in pack.PACK_LISTS}
+        log(f"last published pack: {last_version} ({'pack at ' + last_base if last_payload else 'no pack found'};"
+            f" floors: {len(floors)})")
+        if fl.version_key(version) <= fl.version_key(last_version):
+            raise RuntimeError(f"version {version} is not newer than {last_version}")
+        # "last" is judged on the union of every floor: the strictest lists in use anywhere.
+        last_lists, _ = pack.tighten_only({lid: last_files.get(lid) or bundled_files[lid]
+                                           for lid in pack.PACK_LISTS}, floors)
         last = dec.Decider(dec.make_filters_dir(work / "last-filters", last_lists, last_version))
 
         src_hashes = fetch_sources(work / "src")
@@ -385,6 +447,12 @@ def run(args) -> int:
         known_bypass = set(build.read_verified("pax-bypass-extra.txt.gz")) | state.add_bypass | never
         fresh = lambda n: state.recent_verdict(n) is None  # noqa: E731
         todo_b = [n for n in cblock if n not in known_block and fresh(n) and not last.blocked(n)]
+        # v0.8.43: two-lists-agree candidates, checked first and judged strictly.
+        todo_c = [n for n in consensus_candidates(work / "src", cblock, top)
+                  if n not in known_block and fresh(n) and not last.blocked(n)]
+        rng.shuffle(todo_c)
+        cset = set(todo_c)
+        result["consensus"] = {"candidates": len(todo_c)}
         found = discover_proxies(work, state, known_bypass, rng, qps=args.qps, crawl=args.crawl_max,
                                  skip=set(top10k), top=top)
         result["discovery"] = {k: len(v) for k, v in found.items()}
@@ -414,9 +482,14 @@ def run(args) -> int:
         for n in gone:
             state.record(n, "gone")
         todo_p = [n for n in probe if alive.get(n)][:np_]
+        todo_b = todo_c + [n for n in todo_b if n not in cset]
+        n_todo_b = len(todo_b)
         todo_b = todo_b[:args.verify_max - len(todo_p)]
         linked: dict = {}
-        verdicts = homepage.check(todo_b, qps=args.qps)
+        verdicts = homepage.check([n for n in todo_b if n in cset], qps=args.qps, judge=homepage.consensus_verdict)
+        verdicts.update(homepage.check([n for n in todo_b if n not in cset], qps=args.qps))
+        result["consensus"]["checked"] = sum(1 for n in todo_b if n in cset)
+        result["consensus"]["confirmed"] = sum(1 for n in todo_b if n in cset and verdicts.get(n) == "adult")
         verdicts.update(homepage.check(todo_p, qps=args.qps, links_out=linked, judge=homepage.candidate_verdict))
         added_b = [n for n in todo_b if verdicts.get(n) == "adult"]
         added_p = [n for n in todo_p if verdicts.get(n) == "proxy"]
@@ -444,6 +517,8 @@ def run(args) -> int:
         new = None
         for attempt in (1, 2):
             new_lists, stats = build_lists(work / "src", state, held | held_now, last_files, work)
+            new_lists, put_back = pack.tighten_only(new_lists, floors)
+            stats["put_back"] = put_back
             result["build"] = {k: v for k, v in stats.items() if k != "excluded"}
             result["entries"] = {lid: fl.count_entries(pack.bundled_manifest()["lists"][lid], d)
                                  for lid, d in new_lists.items()}
@@ -489,6 +564,9 @@ def run(args) -> int:
             if b["error"]:
                 result["failures"].append(b["error"])
             result["failures"] += b["regressions"]
+
+        if not result["failures"]:
+            result["failures"] += pack.superset_failures(new_lists, floors)
 
         if not result["failures"]:
             meta = {"code": args.code or None, "inputs": src_hashes, "built_from": last_version,
@@ -620,8 +698,8 @@ def cmd_published(args) -> int:
 
 
 def cmd_check_published(args) -> int:
-    bases = fl.PACK_BASES[:1] if not args.mirror else fl.PACK_BASES[1:]
-    payload, files = pack.fetch_published(base=bases[0])
+    base = args.base or (fl.PACK_BASES[0] if not args.mirror else fl.PACK_BASES[1])
+    payload, files = pack.fetch_published(base=base)
     if payload is None:
         log("no filter pack is published")
         return 1
@@ -650,6 +728,12 @@ def main(argv=None) -> int:
     r.add_argument("--proxy-fresh-n", type=int, default=150, help="fresh held-out proxies scored a night")
     r.add_argument("--dns-max", type=int, default=6000, help="proxy candidates DNS-checked a night")
     r.add_argument("--crawl-max", type=int, default=CRAWL_PER_NIGHT, help="confirmed proxy pages read for links")
+    r.add_argument("--pack-base", action="append", default=None,
+                   help="channel to read the last pack from (repeatable; file:// allowed); default: every PACK_BASES entry")
+    r.add_argument("--require-floor", action="store_true",
+                   help="stop unless every --floor-dir has pax-block and pax-bypass (the server loop sets this)")
+    r.add_argument("--floor-dir", action="append", default=None,
+                   help="a copy of a server's lists/current (manifest.json + files): nothing it blocks is dropped")
     s = sub.add_parser("sign")
     s.add_argument("--out", required=True)
     p = sub.add_parser("published")
@@ -659,6 +743,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("check-published")
     c.add_argument("--version", default=None)
     c.add_argument("--mirror", action="store_true")
+    c.add_argument("--base", default=None, help="the channel to check (v0.8.43)")
     a = ap.parse_args(argv)
     if getattr(a, "qps", 0) > 8:
         raise SystemExit("--qps above 8 is not allowed (be polite)")

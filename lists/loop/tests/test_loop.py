@@ -295,16 +295,16 @@ def test_cli_limits():
 
 # -------------------------------------------------------------- workflow
 def test_workflow_shape():
-    wf = (REPO / ".github" / "workflows" / "filter-loop.yml").read_text()
-    assert "cron: \"0 3 * * *\"" in wf and "workflow_dispatch" in wf
-    assert "secrets.PAX_FILTER_SIGNING_KEY" in wf and "PAX_UPDATE_SIGNING_KEY" not in wf
-    assert "issues: write" in wf and "contents: write" in wf
-    assert "filter-pack" in wf and "filter-packs" in wf and "filter-loop" in wf
+    # v0.8.43: the loop runs on Pax's own server (lists/loop/server/, test_v0843_server_loop.py),
+    # never on GitHub Actions again.
+    assert not (REPO / ".github" / "workflows" / "filter-loop.yml").exists()
+    svc = (REPO / "lists" / "loop" / "server" / "pax-filter-loop.service").read_text()
+    assert "LoadCredential=pax-filter-key:" in svc and "PAX_UPDATE_SIGNING_KEY" not in svc
 
 
 def test_repo_text_keeps_the_reference_unnamed():
     files = list((REPO / "lists" / "loop").glob("*.py")) + [
-        REPO / ".github" / "workflows" / "filter-loop.yml", REPO / "docs" / "FILTER_PACKS.md"]
+        REPO / "docs" / "FILTER_PACKS.md"] + [p for p in (REPO / "lists" / "loop" / "server").iterdir() if p.is_file()]
     for f in files:
         low = f.read_text().lower()
         for word in ("cleanbrowsing", "nextdns", "covenant", "hardstop", "sage mobile"):

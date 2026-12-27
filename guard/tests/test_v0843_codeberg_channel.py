@@ -27,7 +27,8 @@ def test_codeberg_sits_after_the_website_and_before_the_old_home():
     assert pu.MANIFEST_URLS[i - 1] == "https://www.paxpeace.com/updates/pax-update.json"
     assert pu.MANIFEST_URLS[i + 1].startswith("https://github.com/paxtechnologies/")
     j = fl.PACK_BASES.index(CB_PACK)
-    assert fl.PACK_BASES[j - 1] == "https://www.paxpeace.com/filter-packs/"
+    assert fl.PACK_BASES[j - 2:j] == ["https://www.paxpeace.com/filter-packs/",
+                                      "https://api.paxpeace.com/filter-packs/"]   # the server loop's channel
     assert "paxtechnologies/" in fl.PACK_BASES[j + 1]
 
 

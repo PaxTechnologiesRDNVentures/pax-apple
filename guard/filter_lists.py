@@ -27,7 +27,7 @@ See docs/FILTER_LISTS.md.
 Updates (v0.8.19, "filter packs"): every ~6 hours a signed filter-pack.json
 from the GitHub release tagged `filter-pack`, with a jsDelivr mirror of the
 `filter-packs` branch. Packs are built, tested and signed by the nightly
-filter workflow in the repo (.github/workflows/filter-loop.yml; see
+filter loop (v0.8.43: lists/loop/nightly.py on Pax's own server; see
 docs/FILTER_PACKS.md) with a key of their own (pax_signing.FILTER_PUBLIC_KEYS_HEX,
 never the app update key). A pack is taken only when:
   * its signature checks out against the filter key;
@@ -75,6 +75,9 @@ BUNDLED_DIR = HERE / "filters"
 REPO_SLUG = "PaxTechnologiesRDNVentures/pax-apple"
 OLD_REPO_SLUG = "paxtechnologies/pax-apple"
 WEBSITE_FILTER_PACKS = "https://www.paxpeace.com/filter-packs/"
+# v0.8.43: where the nightly loop on Pax's own server publishes (lists/loop/nightly.py);
+# www.paxpeace.com/filter-packs/ redirects there for Macs and servers before 0.8.43.
+SERVER_FILTER_PACKS = "https://api.paxpeace.com/filter-packs/"
 # v0.8.43: the Codeberg mirror's "filter-pack" release, after the website copy and
 # before the previous home. Verified exactly like every other base.
 CODEBERG_FILTER_PACKS = "https://codeberg.org/paxpeace/pax-apple/releases/download/filter-pack/"
@@ -85,10 +88,12 @@ CODEBERG_FILTER_PACKS = "https://codeberg.org/paxpeace/pax-apple/releases/downlo
 # v0.8.41: tried in this order, each checked the same way (filter-pack signing key,
 # schema, never older than the lists in use, each file's SHA-256): the repo's new
 # home, its jsDelivr mirror, a copy on www.paxpeace.com, then the repo's previous home.
+# v0.8.43: Pax's own server right after www.paxpeace.com.
 PACK_BASES = [
     f"https://github.com/{REPO_SLUG}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@filter-packs/",
     WEBSITE_FILTER_PACKS,
+    SERVER_FILTER_PACKS,
     CODEBERG_FILTER_PACKS,
     f"https://github.com/{OLD_REPO_SLUG}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{OLD_REPO_SLUG}@filter-packs/",

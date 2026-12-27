@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Pax's nightly filter pack (v0.8.43), on the api server. lists/loop/nightly.py,
+# docs/FILTER_PACKS.md "Where the loop runs". Installed by lists/loop/server/install.py.
+[Unit]
+Description=Pax nightly filter pack (tests, build, gates, sign, publish)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=paxloop
+Group=paxloop
+# The filter key: a root-only file (hex of the 32-byte Ed25519 seed), handed to this
+# service only, as $CREDENTIALS_DIRECTORY/pax-filter-key. Never in the environment.
+LoadCredential=pax-filter-key:/etc/credstore/pax-filter-key
+# As root, before the run: copy the lists this server uses now (the loop's floor).
+ExecStartPre=+/usr/bin/python3 /opt/pax/current/src/lists/loop/nightly.py stage-in-use
+ExecStart=/opt/pax-loop/venv/bin/python /opt/pax/current/src/lists/loop/nightly.py run
+Environment=PYTHONDONTWRITEBYTECODE=1
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=3G
+CPUQuota=150%
+TimeoutStartSec=3h
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/pax-loop /var/www/filter-packs
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0022

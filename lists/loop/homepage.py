@@ -246,6 +246,24 @@ def candidate_verdict(rec: dict) -> str:
     return v
 
 
+def consensus_verdict(rec: dict) -> str:
+    """v0.8.43 (filter-90's pipeline): stricter judgement for names that two lists
+    agree on. "adult" only on the adults-only self-label, a strong title, or an
+    adult title with adult words in the body; body word counts alone are not enough."""
+    import html as _html
+    v = verdict(rec)
+    if v != "adult":
+        return v
+    title = _html.unescape(rec.get("title") or "")
+    if _P["neg"].search(title):
+        return "other"
+    if rec.get("rta"):
+        return "adult"
+    if _P["strong"].search(title) or (_P["atitle"].search(title) and rec.get("adl", 0) >= 2):
+        return "adult"
+    return "other"
+
+
 def check(names, qps: float = 8.0, workers: int = 32, timeout: float = 8.0, fetcher=fetch_home,
           links_out: dict | None = None, judge=verdict) -> dict:
     """{name: verdict}. At most `qps` new requests a second. With `links_out`, the

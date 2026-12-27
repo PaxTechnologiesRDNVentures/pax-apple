@@ -40,6 +40,7 @@ PACK_CHANNELS = [
     f"https://github.com/{NEW}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{NEW}@filter-packs/",
     "https://www.paxpeace.com/filter-packs/",
+    "https://api.paxpeace.com/filter-packs/",           # v0.8.43: Pax's own server
     "https://codeberg.org/paxpeace/pax-apple/releases/download/filter-pack/",          # v0.8.43
     f"https://github.com/{OLD}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{OLD}@filter-packs/",

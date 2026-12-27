@@ -1,0 +1,10 @@
+        # v0.8.43: signed filter packs, published here by the nightly loop
+        # (pax-filter-loop.service). Hashed list files never change; the manifest does.
+        handle /filter-packs/* {
+          @manifest path /filter-packs/filter-pack.json
+          @objects not path /filter-packs/filter-pack.json
+          header @manifest Cache-Control "no-cache"
+          header @objects Cache-Control "public, max-age=31536000, immutable"
+          root * /var/www
+          file_server
+        }

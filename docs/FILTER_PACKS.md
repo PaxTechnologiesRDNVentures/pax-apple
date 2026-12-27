@@ -1,12 +1,45 @@
-# Filter packs (v0.8.19)
+# Filter packs (v0.8.19; v0.8.43: the loop runs on Pax's own server)
 
-Pax's filter improves itself every night with no person and no outside service in the loop. The
-workflow runs from this repository on GitHub Actions; anyone can read what it did and why.
+Pax's filter improves itself every night with no person and no outside service in the loop. Since
+v0.8.43 it runs on Pax's api server, from the signed release the server is running, not on GitHub
+Actions (the workflow is gone and is not to come back). The code is all in this repository.
+
+## Where the loop runs (v0.8.43)
+
+- `lists/loop/server/pax-filter-loop.timer` starts `pax-filter-loop.service` at 03:00 UTC (up to 10
+  minutes later, and at boot if a night was missed). It runs `lists/loop/nightly.py run` from
+  `/opt/pax/current/src` (only ever a signed tag, installed by pax-server-update) as the user `paxloop`
+  (no login, no sudo, writes only `/var/lib/pax-loop` and `/var/www/filter-packs`).
+- Before the run, as root, `nightly.py stage-in-use` copies the lists the server uses now
+  (`/var/lib/pax/dns/lists/current`). The run refuses to build without them.
+- The night: the filter key must match a pinned key; gate 1 (the guard, common and lists test suites);
+  `run.py run` (build and gates 2-5 below); sign; publish. Any step fails: nothing is published, the reason
+  is in the journal (`journalctl -u pax-filter-loop`) and `/var/lib/pax-loop/last-run.json`, and the unit
+  shows as failed.
+- **Last pack** is the newest correctly signed pack on any channel (the server's own publish directory
+  first, then every `PACK_BASES` entry; a channel that answers 404 is no longer read as "never published").
+- **Tightening only**: every entry in the last pack, the lists the server uses now and the bundled lists
+  stays in the night's lists (`pack.tighten_only`, checked again by `pack.superset_failures` before the
+  pack is assembled). This includes `pax-nrd`, which therefore grows by the night's new names.
+- **Candidates** (v0.8.43, the filter-90 pipeline made nightly): names that at least two of the restricted
+  sources agree on (the two build lists, the trimmed category list and the checked list), not in or under
+  a Tranco top-200k name, not yet blocked, are checked first and need the strict homepage confirmation
+  (`homepage.consensus_verdict`: adults-only self-label, a strong title, or an adult title with adult words
+  in the body). The held-out benchmark's lists are never a candidate source.
+- **Key**: the filter key's seed as hex in `/etc/credstore/pax-filter-key` (root, 0400), handed to this
+  service alone by systemd (`LoadCredential`). It is read by `nightly.py` only, never put in the environment,
+  never given to `run.py` or a test. `nightly.py import-key` writes it; `nightly.py check-key` prints its
+  public half only.
+- **Publish**: list files first, `filter-pack.json` last, each by rename, into `/var/www/filter-packs`;
+  read back and verified; files no recent pack uses are removed. Caddy serves it at
+  `https://api.paxpeace.com/filter-packs/` (manifest `no-cache`, hashed files immutable).
+  `www.paxpeace.com/filter-packs/*` redirects there (the website's `_redirects`), so Macs and servers on
+  0.8.41 and 0.8.42 reach it too; 0.8.43 also lists the server channel in `PACK_BASES`.
+- Install: `lists/loop/server/INSTALL.md`.
 
 ## How the loop works
 
-1. **03:00 UTC every night** (and on demand), `.github/workflows/filter-loop.yml` runs
-   `lists/loop/run.py` on `main`.
+1. **03:00 UTC every night**, `lists/loop/nightly.py` runs `lists/loop/run.py` (see above).
 2. **Refresh**: it downloads the sources Pax's lists are built from (see [FILTER_LISTS.md](FILTER_LISTS.md)),
    the newly registered domains and the Tranco top 1M.
 3. **Check new candidates**: names that appeared in the two checked sources (restricted content and web
