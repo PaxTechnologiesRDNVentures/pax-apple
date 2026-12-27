@@ -684,11 +684,17 @@ def test_guard_socket_commands(tmp_path, monkeypatch):
     monkeypatch.setattr(g, "install_home", lambda uid: str(w.home))
     app = make_app(w.home / "Downloads", "Calm.app", "com.example.calm")
     w.sign("com.example.calm")
+    # v0.8.44: the job waits for `go`, so the reply to installs.start is read while it is
+    # still working (on a busy machine the install thread could finish before the reply
+    # was built, and the test read "installed"), and it then gets up to 30 s, not 4 s.
+    go, real_install = threading.Event(), inst._install
+    monkeypatch.setattr(inst, "_install", lambda *a, **k: (go.wait(30), real_install(*a, **k))[1])
     r = g.handle_request({"cmd": "installs.start", "path": str(app)}, os.getuid())
     assert r["ok"] and r["job"]["state"] == "working"
-    for _ in range(200):
-        if inst.job["state"] != "working":
-            break
+    assert g.handle_request({"cmd": "installs.status"}, 501)["job"]["state"] == "working"
+    go.set()
+    end = time.monotonic() + 30
+    while inst.job["state"] == "working" and time.monotonic() < end:
         time.sleep(0.02)
     assert g.handle_request({"cmd": "installs.status"}, 501)["job"]["state"] == "installed"
     r = g.handle_request({"cmd": "installs.start", "path": "relative.app"}, os.getuid())

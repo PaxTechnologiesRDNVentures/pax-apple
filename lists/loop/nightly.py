@@ -152,16 +152,28 @@ def check_public(version: str, fetch=lu.fetch) -> dict:
 
 
 # ------------------------------------------------------------------ run
+def failed_tests(output: str) -> list[str]:
+    """v0.8.44: the failing tests' ids (and one-line reasons) from pytest's -rfE
+    short summary ("FAILED tests/x.py::test_y - AssertionError: ..."; "ERROR ...")."""
+    return [l.strip() for l in output.splitlines() if l.startswith(("FAILED ", "ERROR "))]
+
+
 def run_tests(python: str, repo: Path, timeout: int = 3600) -> tuple[bool, str]:
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     env.pop("PAX_FILTER_SIGNING_KEY", None)
     for suite in TEST_SUITES:
-        p = subprocess.run([python, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=repo / suite,
+        p = subprocess.run([python, "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider"], cwd=repo / suite,
                            env=env, capture_output=True, text=True, timeout=timeout)
-        tail = (p.stdout + p.stderr).strip().splitlines()[-1:] or [""]
+        out = p.stdout + p.stderr
+        tail = out.strip().splitlines()[-1:] or [""]
         log(f"gate 1: {suite} tests: {tail[0]}")
         if p.returncode != 0:
-            return False, f"gate 1: the {suite} tests failed ({tail[0][:200]})"
+            failed = failed_tests(out)
+            for f in failed:
+                log(f"gate 1: {suite}: {f[:400]}")
+            names = ", ".join(f.split()[1] for f in failed if len(f.split()) > 1)
+            return False, (f"gate 1: the {suite} tests failed ({tail[0][:200]})"
+                           + (f": {names[:1500]}" if names else ""))
     return True, ""
 
 

@@ -223,12 +223,46 @@ def finalize(block: set[str], exclude: set[str], allow: set[str]) -> list[str]:
     return sorted(d for d in block if not covered_by_parent(d, block))
 
 
+def protected_suffixes(protect) -> set[str]:
+    """v0.8.44: every entry that would block a protected name: the name itself and
+    each of its parent domains (entries match by suffix)."""
+    suffixes: set[str] = set()
+    for p in protect:
+        labels = p.lower().strip(".").split(".")
+        suffixes |= {".".join(labels[i:]) for i in range(len(labels))}
+    return suffixes
+
+
+def protected_hits(entries: set[str], protect) -> set[str]:
+    """v0.8.44: the entries that would block a protected name."""
+    return set(entries) & protected_suffixes(protect)
+
+
+def drop_protected(entries: set[str], protect, stats: dict, key: str) -> set[str]:
+    """v0.8.44: candidates from outside sources (the downloaded lists and the
+    loop's homepage-checked names) that would block a known-good or everyday UK
+    site are dropped before the gates and logged, so one upstream mistake can't
+    stop every pack (27 Dec 2026: a source added nease.net). Hand-picked and
+    checked lists are never touched, and whatever a shipped list or the last pack
+    blocks is put back by the tightening-only floors, where the known-good gate
+    still refuses it: nothing already blocked is ever dropped."""
+    if not protect:
+        return entries
+    hit = protected_hits(entries, protect)
+    if hit:
+        stats.setdefault("protected_dropped", {})[key] = sorted(hit)
+        log(f"{key}: dropped {len(hit)} candidate(s) that would block a known-good site: {', '.join(sorted(hit))}")
+    return entries - hit
+
+
 def build_block(sources_dir: Path | None, extra_block=(), extra_bypass=(),
-                remove=()) -> tuple[list[str], list[str], dict]:
+                remove=(), protect=()) -> tuple[list[str], list[str], dict]:
     """(pax-block, pax-bypass, stats). v0.8.19: `extra_block` / `extra_bypass` are
     names the filter workflow checked by their homepage (lists/loop), and `remove`
     exact entries it held back (a new block in the Tranco top 10k that its homepage
-    check didn't confirm)."""
+    check didn't confirm). v0.8.44: `protect` (the known-good and everyday UK gate
+    names): outside-source candidates that would block one are dropped
+    (drop_protected)."""
     stats: dict = {}
     union: set[str] = set()
     for sid in RESTRICTED_SOURCES:
@@ -240,6 +274,7 @@ def build_block(sources_dir: Path | None, extra_block=(), extra_bypass=(),
     third = {d for d in third if not BLOGSPOT.search(d)}
     stats["list_c"] = {"raw": raw_third, "without_blogspot": len(third)}
     union |= third
+    union = drop_protected(union, protect, stats, "sources")
     hand, zones = hand_list(), read_local_list("pax-zones.txt")
     always = read_local_list("pax-always.txt")      # 2026-10-23: hand-picked always-block list
     stats["pax_always"] = len(always)
@@ -249,7 +284,7 @@ def build_block(sources_dir: Path | None, extra_block=(), extra_bypass=(),
     stats["verified_block_reviewed"] = len(reviewed)
     confirmed = read_verified("pax-block-confirmed.txt.gz")  # 2026-12-27: list consensus + homepage
     stats["verified_block_confirmed"] = len(confirmed)
-    loop_block = {n for n in (clean_name(x) for x in extra_block) if n}
+    loop_block = drop_protected({n for n in (clean_name(x) for x in extra_block) if n}, protect, stats, "loop_block")
     stats["loop_block_extra"] = len(loop_block)
     union |= set(hand) | set(zones) | set(extra) | set(reviewed) | set(confirmed) | loop_block
     exclude, allow = set(read_local_list("pax-exclude.txt")), set(read_local_list("pax-allowlist.txt"))
@@ -259,11 +294,13 @@ def build_block(sources_dir: Path | None, extra_block=(), extra_bypass=(),
     union |= set(always)   # hand-picked: never held back (e.g. an entry held before it was picked)
     final = finalize(union, exclude, allow)
     restricted = set(final)
-    bypass_raw = parse_names(source_text("hagezi_doh_vpn", sources_dir))
+    bypass_raw = drop_protected(parse_names(source_text("hagezi_doh_vpn", sources_dir)), protect, stats,
+                                "bypass_source")
     stats["hagezi_doh_vpn"] = len(bypass_raw)
     bypass_extra = read_verified("pax-bypass-extra.txt.gz")
     stats["verified_bypass_extra"] = len(bypass_extra)
-    loop_bypass = {n for n in (clean_name(x) for x in extra_bypass) if n}
+    loop_bypass = drop_protected({n for n in (clean_name(x) for x in extra_bypass) if n}, protect, stats,
+                                 "loop_bypass")
     stats["loop_bypass_extra"] = len(loop_bypass)
     bypass_raw |= set(bypass_extra) | loop_bypass
     if held:

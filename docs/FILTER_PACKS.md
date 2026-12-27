@@ -52,8 +52,16 @@ Actions (the workflow is gone and is not to come back). The code is all in this 
    confirmed one, 90 days otherwise).
 4. **Build** the lists with `lists/build.py` (gzip with mtime 0: the same inputs give the same bytes; the
    pack records the SHA-256 of every input and the commit it was built from).
+   v0.8.44: a known-good or everyday UK name (or a parent domain of one) is never a candidate, and an
+   entry from the downloaded source lists or the loop's own checked additions that would block one is
+   dropped before the gates and logged (`build.drop_protected`; `result.json` `build.protected_dropped`).
+   On 27 Dec 2026 a source list added a known-good site and gate 3 refused the whole pack. Hand-picked
+   and checked lists are never dropped this way, the tightening-only floors still put back anything a
+   shipped list or the last pack blocks, and gate 3 is unchanged: anything that still blocks a
+   known-good site fails the run.
 5. **Gates** (all must pass):
-   1. unit tests: `guard`, `common` and `lists` test suites;
+   1. unit tests: `guard`, `common` and `lists` test suites (v0.8.44: the journal and `last-run.json`
+      name each failing test);
    2. floors and max-drop: every block list keeps its bundled minimum size and shrinks by no more than its
       `max_drop` against the last published pack *and* the bundled lists;
    3. the 57 everyday UK sites (`lists/gates/everyday-uk.txt`) and the known-good set

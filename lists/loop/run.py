@@ -310,12 +310,24 @@ def version_now() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y.%m%d.%H%M")
 
 
+def protected_names() -> set[str]:
+    """v0.8.44: the gate's known-good and everyday UK names. Outside-source
+    candidates that would block one are dropped before the gates (build.drop_protected)."""
+    return set(lu.gate_names("known-good.txt")) | set(lu.gate_names("everyday-uk.txt"))
+
+
 def build_lists(src: Path, state: State, held: set, last_files: dict, work: Path, nrd_days: int = 14) -> tuple:
+    protect = protected_names()
     final, bypass, stats = build.build_block(src, sorted(state.add_block), sorted(state.add_bypass),
-                                             remove=sorted(held))
+                                             remove=sorted(held), protect=protect)
     today = dt.datetime.now(dt.timezone.utc).date()
     nrd, nstats = build.build_nrd(nrd_days, work / "nrd_raw", today)
     nrd = [d for d in nrd if not build.allowed(d, held)]
+    nrd_hit = build.protected_hits(set(nrd), protect)
+    if nrd_hit:
+        stats.setdefault("protected_dropped", {})["nrd"] = sorted(nrd_hit)
+        log(f"pax-nrd: dropped {len(nrd_hit)} name(s) that would block a known-good site: {', '.join(sorted(nrd_hit))}")
+        nrd = [d for d in nrd if d not in nrd_hit]
     lists = {"pax-block": lu.gz_bytes(final, build.BLOCK_HEADER),
              "pax-bypass": lu.gz_bytes(bypass, build.BYPASS_HEADER),
              "pax-nrd": lu.gz_bytes(nrd, build.nrd_header(nrd_days, today))}
@@ -445,7 +457,9 @@ def run(args) -> int:
         never = set(build.read_verified("loop-exclude.txt.gz"))        # hand-reviewed: never added
         known_block = set(build.read_verified("pax-block-extra.txt.gz")) | state.add_block | never
         known_bypass = set(build.read_verified("pax-bypass-extra.txt.gz")) | state.add_bypass | never
-        fresh = lambda n: state.recent_verdict(n) is None  # noqa: E731
+        # v0.8.44: a known-good or everyday UK site (or a parent of one) is never a candidate.
+        psuf = build.protected_suffixes(protected_names())
+        fresh = lambda n: state.recent_verdict(n) is None and n not in psuf  # noqa: E731
         todo_b = [n for n in cblock if n not in known_block and fresh(n) and not last.blocked(n)]
         # v0.8.43: two-lists-agree candidates, checked first and judged strictly.
         todo_c = [n for n in consensus_candidates(work / "src", cblock, top)

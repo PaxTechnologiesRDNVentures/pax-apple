@@ -190,12 +190,15 @@ def test_list_changes_keep_allowed_answers_but_drop_rewrites():
 
 # ------------------------------------------------------------ hedging
 def test_a_slow_first_upstream_is_hedged_within_the_chain():
-    slow, fast, fam = Up("quad9", delay=1.5), Up("cloudflare"), Up("cb")
+    # v0.8.44: the slow upstream takes 3 s and the bound has 1.2 s of slack, so a busy
+    # machine (the filter-pack server runs these under a CPU quota) can't fail it; without
+    # the hedge the lookup would take the full 3 s.
+    slow, fast, fam = Up("quad9", delay=3.0), Up("cloudflare"), Up("cb")
     f = pax_fwd([slow, fast], [fam])
     t0 = time.monotonic()
     rc, ans = ask(f, "hedge.example")
     took = time.monotonic() - t0
-    assert rc == 0 and took < d.HEDGE_DEFAULT + 0.4
+    assert rc == 0 and took < d.HEDGE_DEFAULT + 1.2
     assert fast.calls == ["hedge.example"] and fam.calls == []      # strictly in chain order
     assert f.stats["hedged"] == 1 and slow.healthy                 # slow isn't "down"
 
@@ -209,7 +212,9 @@ def test_an_upstream_failing_after_the_hedge_won_is_still_marked_down():
     assert wait_for(lambda: not q9.healthy)
     t0 = time.monotonic()
     ask(f, "second.example")
-    assert time.monotonic() - t0 < 0.2 and q9.calls == ["first.example"]
+    # q9 is never asked again (the proof); and the lookup doesn't wait for a hedge (v0.8.44:
+    # bound is the hedge delay itself rather than 0.2 s, for busy machines)
+    assert time.monotonic() - t0 < d.HEDGE_DEFAULT and q9.calls == ["first.example"]
 
 
 def test_hedges_never_leave_the_family_route():
@@ -234,7 +239,7 @@ def test_whole_chain_has_a_time_budget(monkeypatch):
     f = pax_fwd([Up("quad9", delay=3)], [Up("cb", delay=3)])
     t0 = time.monotonic()
     assert ask(f, "slow.example")[0] == d.RCODE_SERVFAIL
-    assert time.monotonic() - t0 < 1.5
+    assert time.monotonic() - t0 < 2.5               # without the budget: 3 s or more
 
 
 def test_hedge_delay_adapts_within_bounds():
@@ -295,9 +300,20 @@ def test_reset_connections_reaches_every_upstream():
 
 
 # ------------------------------------------------------------ pipelined DoT
+@pytest.fixture(autouse=True)
+def _close_fake_servers():
+    """v0.8.44: a fake DoT server a test left open (it failed before closing it) is closed
+    before the next test, so it can't take that test's connections."""
+    yield
+    for srv in list(FakeDotServer.live):
+        srv.close()
+
+
 class FakeDotServer:
     """Plain-TCP DNS server (RFC 7766 framing): answers each burst in REVERSE order,
     can close idle connections, stay silent, or answer the wrong question."""
+
+    live: list = []
 
     def __init__(self, idle_close=None, silent=False, wrong=False):
         self.idle_close, self.silent, self.wrong = idle_close, silent, wrong
@@ -306,7 +322,12 @@ class FakeDotServer:
         self.sock.listen(16)
         self.port = self.sock.getsockname()[1]
         self.connections = 0
-        threading.Thread(target=self._accept, daemon=True).start()
+        self.open = 0                                   # connections being served now
+        self._lock = threading.Lock()
+        self._closing = False
+        self._acceptor = threading.Thread(target=self._accept, daemon=True)
+        self._acceptor.start()
+        FakeDotServer.live.append(self)
 
     def _accept(self):
         while True:
@@ -314,7 +335,12 @@ class FakeDotServer:
                 c, _ = self.sock.accept()
             except OSError:
                 return
+            if self._closing:
+                c.close()
+                return
             self.connections += 1
+            with self._lock:
+                self.open += 1
             threading.Thread(target=self._serve, args=(c,), daemon=True).start()
 
     def _serve(self, c):
@@ -347,8 +373,29 @@ class FakeDotServer:
                 c.sendall(out)
         except OSError:
             return
+        finally:
+            with self._lock:
+                self.open -= 1
 
     def close(self):
+        if self in FakeDotServer.live:
+            FakeDotServer.live.remove(self)
+        # v0.8.44: stop the accept thread before the socket is closed. Closing it under a
+        # thread about to call accept() let that thread accept on the NEXT test's server
+        # socket once the descriptor number was reused (seen on a busy machine: the next
+        # test's connections were counted by this server and kept open).
+        self._closing = True
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)        # wakes a blocked accept() on Linux
+        except OSError:
+            pass
+        self._acceptor.join(5)
+        if self._acceptor.is_alive():                   # macOS: shutdown doesn't wake accept()
+            try:
+                socket.create_connection(("127.0.0.1", self.port), 1).close()
+            except OSError:
+                pass
+            self._acceptor.join(5)
         self.sock.close()
 
 
@@ -392,7 +439,10 @@ def test_dot_replaces_idle_connections_and_survives_a_server_close(monkeypatch):
     up.query(d.build_query("b.example", 1, 2))
     assert srv.connections == 2
     monkeypatch.setattr(d, "DOT_IDLE_MAX", 30)
-    time.sleep(0.8)                                   # the server closed it under us
+    # The server closes it under us. v0.8.44: wait until it really has (it closes after
+    # 0.6 s idle; a fixed 0.8 s sleep lost that race on a busy machine, and "c" then went
+    # out on the still-open connection).
+    assert wait_for(lambda: srv.open == 0, secs=30)
     r = up.query(d.build_query("c.example", 1, 3))    # retried on a new connection
     assert d.read_name(r, 12)[0] == "c.example" and srv.connections == 3
     up.reset()
@@ -405,7 +455,7 @@ def test_dot_silent_connection_times_out_and_is_dropped():
     t0 = time.monotonic()
     with pytest.raises(d.DNSError):
         up.query(d.build_query("a.example", 1, 1))
-    assert time.monotonic() - t0 < 1.0
+    assert time.monotonic() - t0 < 3.0               # without the timeout: never (the server stays silent)
     assert all(c.dead for cs in up._conns.values() for c in cs)
     up.reset()
     srv.close()
