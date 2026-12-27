@@ -1,0 +1,49 @@
+{
+ "key_id": "3369066c",
+ "payload": {
+  "minimum_version": "0.8.0",
+  "mirrors": [],
+  "parts": {
+   "base_urls": [
+    "https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/parts/0.8.44/",
+    "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.44/",
+    "https://codeberg.org/paxpeace/pax-apple/releases/download/v0.8.44/",
+    "https://www.paxpeace.com/updates/parts/0.8.44/"
+   ],
+   "files": [
+    {
+     "name": "Pax-0.8.44.zip.part-000",
+     "sha256": "eebc3c2068625835e09de1c3afcbd17bf55882dd488e4401051f241252c0772f",
+     "size": 15728640
+    },
+    {
+     "name": "Pax-0.8.44.zip.part-001",
+     "sha256": "c83198bcb50bb7a6b46848bd0a68ffcf69f70aa45dd7ed23713d3071d38d2cdb",
+     "size": 15728640
+    },
+    {
+     "name": "Pax-0.8.44.zip.part-002",
+     "sha256": "272f64e369a2263c9b47c122162f46e4b55f22d67edd70bd8b2180489e97d2f7",
+     "size": 15728640
+    },
+    {
+     "name": "Pax-0.8.44.zip.part-003",
+     "sha256": "8f5c84a57f1b22bc2d04c5d4bcf6e240cd2399d8017fb0261e9c53acb652a74c",
+     "size": 15728640
+    },
+    {
+     "name": "Pax-0.8.44.zip.part-004",
+     "sha256": "be9182584555112f89a1efe97a1dfcc24b298ee50264a8efbd5b6e3f89170111",
+     "size": 14607363
+    }
+   ]
+  },
+  "published_at": "2026-12-27T13:07:53+00:00",
+  "schema": "pax.update.v1",
+  "sha256": "9930e63b6ee241c2f4174e7dd12cda59c9f31c4c4dede1c468e436a360b515b7",
+  "size": 77521923,
+  "url": "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/download/v0.8.44/Pax-0.8.44.zip",
+  "version": "0.8.44"
+ },
+ "signature": "NjPWg+tSNlQR8ak1SmA6Aac0jvh5x43W1njMOciLcNzjeGYKGLfcOGdyRzifGknCSnlpo3VwYuU/T0q5Gn+hDg=="
+}
