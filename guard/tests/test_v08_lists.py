@@ -263,7 +263,9 @@ def test_plugin_lists_drop_in(tmp_path):
     assert fs.overridable_by("overridable.example") and not fs.restricted_by("overridable.example")
     assert fs.restricted_by(f"free{KW[0]}.example") == "keyword"       # keyword at label edge
     assert fs.restricted_by(f"{KW[-1]}-site.example") == "keyword"
-    assert not fs.blocked_by(f"a{KW[0]}b.example")                   # mid-word: no
+    # mid-word: the keyword plug-in rule stays edge-only (v0.8.43: the built-in
+    # anywhere rule may still block such a name as a "name-rule").
+    assert fs.blocked_by(f"a{KW[0]}b.example") != "keyword"
     assert "plugin:off" not in fs.info["lists"] and "plugin:evil" not in fs.info["lists"]
 
 

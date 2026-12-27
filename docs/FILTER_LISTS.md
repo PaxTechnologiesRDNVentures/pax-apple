@@ -72,6 +72,25 @@ matching words in plain text); `lists/build.py` fails if either file is missing.
 * `pax-block-reviewed.txt.gz` (v0.8.42): 26 names reviewed by hand on 2026-12-26 (homepage title or
   redirect where the page loaded, else an unambiguous name). Hosts are added, not their shared parents.
 
+* `pax-block-confirmed.txt.gz` (v0.8.43): names that at least two independent restricted-content lists
+  agree on, that Pax did not already block, that are not in or under a Tranco top-200k name, and whose own
+  homepage on 2026-12-27 carried the adults-only self-label or a restricted-content title (body word counts
+  alone were not enough). Hosts are added, not their shared parents.
+
+## Blog-host country aliases (v0.8.43)
+
+A blog host serves the same blog under country names (`name.blogspot.de`, `name.blogspot.com.br`). When a
+restricted list holds `name.blogspot.com`, `FilterSet.restricted_by` also applies it to the country aliases
+(`pax_restricted.blog_alias()`). It never blocks a blog whose `.com` name is open.
+
+## Anywhere-in-the-name rule (v0.8.43)
+
+`pax_restricted.anywhere_rule()` matches a short, encoded list of unambiguous restricted words anywhere in the
+registrable label (the edge-only lookup rule misses names such as word + word + digits), with allow words for
+place names, everyday words in other languages and given names that contain them. Restricted, used by
+`FilterStore` (Mac and servers) and `RestrictedCheck`. Checked on the Tranco top 1M (2026-12-27): 136 new hits,
+none in the top 90k, every one a restricted site by its name.
+
 ## Site-family mirror rule (v0.8.42)
 
 Some restricted sites run hundreds of mirror names built from a short stem and an everyday word, in either

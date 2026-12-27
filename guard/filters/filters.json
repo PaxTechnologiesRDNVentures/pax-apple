@@ -1,5 +1,5 @@
 {
- "generated_at": "Sat 2026-12-26 11:55 PM GMT (UTC+00:00)",
+ "generated_at": "Sun 2026-12-27 GMT (UTC+00:00)",
  "lists": {
   "pax-allow": {
    "bytes": 210,
@@ -12,15 +12,15 @@
    "sha256": "f93900d9581e7bf74567e7b99d2f06fd5743e616846ded121a131e4b5e04b091"
   },
   "pax-block": {
-   "bytes": 8036472,
-   "entries": 1346133,
+   "bytes": 8144855,
+   "entries": 1369024,
    "file": "pax-block.txt.gz",
    "format": "domains",
    "kind": "block",
    "max_drop": 0.1,
    "min_entries": 1000000,
    "restricted": true,
-   "sha256": "19c6cae402630d745c6faa5b026c7a6cf1d15fc0e3638839c3599a4e027a23c0"
+   "sha256": "10a5b5aa1da3b1f2af450002429d80bee6dbf381e9273d9702388159c4caa650"
   },
   "pax-bypass": {
    "bytes": 110318,
@@ -57,5 +57,5 @@
   }
  },
  "schema": "pax.lists.v1",
- "version": "2026.1017.2"
+ "version": "2026.1017.3"
 }

@@ -91,52 +91,54 @@ BLOCK_PAGE_IPS = frozenset({"0.0.0.0", "::", "146.112.61.104", "146.112.61.105",
                             "146.112.61.107", "146.112.61.108", "146.112.61.110"})
 
 _DATA = """
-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
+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
+vaRcyFNOxgso8kn/wOKxSIB09nfVmPFaBhsAAA==
 """
 
 
@@ -253,6 +255,21 @@ _SECOND_LEVEL = frozenset({"co", "com", "net", "org", "gov", "ac", "edu", "ne", 
                            "web", "ind", "in"})
 
 
+# 2026-12-27: a blog host's country aliases (name.blogspot.de, name.blogspot.com.br)
+# serve the same blog as name.blogspot.com, so a list entry for the .com name covers them.
+_BLOG_ALIAS = re.compile(r"^(.+)\.blogspot\.(?:com?\.)?[a-z]{2}$")
+
+
+def blog_alias(name: str) -> Optional[str]:
+    """The canonical name of a blog-host country alias, or None:
+    a.blogspot.de -> a.blogspot.com; a.blogspot.com -> None."""
+    name = name.strip(".").lower()
+    if name.endswith(".blogspot.com"):
+        return None
+    m = _BLOG_ALIAS.match(name)
+    return f"{m.group(1)}.blogspot.com" if m else None
+
+
 def registrable_label(name: str) -> Optional[str]:
     """The label a site is registered under: www.example.co.uk -> "example".
     None for a single-label name."""
@@ -351,9 +368,39 @@ class MirrorRule:
         return bool(self._re.match(label))
 
 
+class AnywhereRule:
+    """2026-12-27: a few unambiguous restricted words matched anywhere in the
+    registrable label (not only at an edge like LookupRule), with allow words
+    for everyday words and names that contain them. The words are kept in the
+    encoded data. Checked on the Tranco top 1M: docs/FILTER_LISTS.md."""
+
+    def __init__(self, patterns: Iterable[str] = (), allow_words: Iterable[str] = (), exclude: Iterable[str] = ()):
+        pats = [x.strip().lower() for x in patterns if x.strip()]
+        self._re = re.compile("|".join(f"(?:{x})" for x in pats)) if pats else None
+        allow = sorted((w.strip().lower() for w in allow_words if w.strip()), key=len, reverse=True)
+        self._allow = re.compile("|".join(map(re.escape, allow))) if allow else None
+        self._exclude = frozenset(e.strip(".").lower() for e in exclude if e.strip("."))
+
+    def match(self, name: str) -> bool:
+        name = name.strip(".").lower()
+        if self._re is None or not name or _excluded(name, self._exclude):
+            return False
+        label = registrable_label(name)
+        if not label or label.startswith("xn--"):
+            return False
+        if self._allow:
+            label = self._allow.sub("~", label)
+        return bool(self._re.search(label))
+
+
 def lookup_rule() -> LookupRule:
     d = data().get("lookup_rule") or {}
     return LookupRule(d.get("words", ()), d.get("allow_words", ()), d.get("exclude", ()))
+
+
+def anywhere_rule() -> AnywhereRule:
+    d = data().get("anywhere_rule") or {}
+    return AnywhereRule(d.get("patterns", ()), d.get("allow_words", ()), d.get("exclude", ()))
 
 
 def mirror_rule() -> MirrorRule:
@@ -404,6 +451,7 @@ class RestrictedCheck:
         self._name_rule = name_rule() if use_builtin else None
         self._lookup_rule = lookup_rule() if use_builtin else None
         self._mirror_rule = mirror_rule() if use_builtin else None
+        self._anywhere_rule = anywhere_rule() if use_builtin else None
 
     def reason(self, name: str) -> Optional[str]:
         name = name.strip(".").lower()
@@ -420,6 +468,8 @@ class RestrictedCheck:
         if self._lookup_rule is not None and self._lookup_rule.match(name):
             return "name-rule"
         if self._mirror_rule is not None and self._mirror_rule.match(name):
+            return "name-rule"
+        if self._anywhere_rule is not None and self._anywhere_rule.match(name):
             return "name-rule"
         for st in self.sets:
             m = getattr(st, "match", None)
@@ -489,7 +539,7 @@ def doh_lookup(url: str = CLEANBROWSING_FAMILY_DOH, timeout: float = 5.0) -> Cal
     def lookup(wire: bytes) -> bytes:
         req = urllib.request.Request(url, data=wire, method="POST", headers={
             "Content-Type": "application/dns-message", "Accept": "application/dns-message",
-            "User-Agent": "pax/0.8.42"})
+            "User-Agent": "pax/0.8.43"})
         with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (fixed https URL)
             return r.read()
     return lookup

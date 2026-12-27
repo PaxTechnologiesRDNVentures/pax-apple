@@ -269,7 +269,14 @@ class FilterSet:
         return name in self.allow
 
     def restricted_by(self, name: str) -> str | None:
-        """The restricted-list entry (or "keyword") that blocks `name`."""
+        """The restricted-list entry (or "keyword") that blocks `name`.
+        2026-12-27: a blog-host country alias is also checked as its .com name."""
+        alias = pr.blog_alias(name)
+        if alias:
+            for m in self.restricted:
+                hit = m.match(alias)
+                if hit:
+                    return hit
         for m in self.restricted:
             hit = m.match(name)
             if hit:
@@ -450,7 +457,7 @@ class FilterStore:
         # update), not with the list manifest.
         info["name_rules"] = True
         return FilterSet(block, SmallSuffixSet(allow_names), safesearch, kw_rules, info, restricted=restricted,
-                         name_rules=[pr.lookup_rule(), pr.mirror_rule()],
+                         name_rules=[pr.lookup_rule(), pr.mirror_rule(), pr.anywhere_rule()],
                          bypass_rules=[pr.bypass_name_rule()])
 
     def plugins(self) -> list[tuple[Path, dict]]:
