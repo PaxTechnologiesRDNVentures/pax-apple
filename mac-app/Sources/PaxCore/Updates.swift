@@ -14,10 +14,12 @@ public enum UpdatePolicy {
     public static let publicKeysHex = ["0ad387f103fcd5104604b968741da264cc6e97242aaf228b2e2f57d80f497204"]
     /// v0.8.41: tried in this order, same list and order as guard/pax_update.py MANIFEST_URLS;
     /// every one is checked against the same pinned keys. The repo's previous home is last.
+    /// v0.8.43: the Codeberg mirror's release copy comes after the website.
     public static let manifestURLs = [
         URL(string: "https://github.com/PaxTechnologiesRDNVentures/pax-apple/releases/latest/download/pax-update.json")!,
         URL(string: "https://cdn.jsdelivr.net/gh/PaxTechnologiesRDNVentures/pax-apple@releases/pax-update.json")!,
         URL(string: "https://www.paxpeace.com/updates/pax-update.json")!,
+        URL(string: "https://codeberg.org/paxpeace/pax-apple/releases/download/latest/pax-update.json")!,
         URL(string: "https://github.com/paxtechnologies/pax-apple/releases/latest/download/pax-update.json")!,
         URL(string: "https://cdn.jsdelivr.net/gh/paxtechnologies/pax-apple@releases/pax-update.json")!,
     ]

@@ -78,9 +78,11 @@ def test_v086_sign_with_parts_and_verify(tmp_path, monkeypatch, pinned):
                     "--parts-dir", str(parts), "--part-base", base, "--part-size", "40000",
                     "--out", str(out)]) == 0
     payload = pax_signing.verify_document(json.loads(out.read_text()))
-    # v0.8.41: the www.paxpeace.com copy of the parts is named last.
+    # v0.8.41: the www.paxpeace.com copy of the parts is named last;
+    # v0.8.43: the Codeberg release copy just before it.
     assert pax_update.validate_manifest(payload)["parts"]["base_urls"] == [
-        base, "https://www.paxpeace.com/updates/parts/0.8.6/"]
+        base, "https://codeberg.org/paxpeace/pax-apple/releases/download/v0.8.6/",
+        "https://www.paxpeace.com/updates/parts/0.8.6/"]
     assert [p["size"] for p in payload["parts"]["files"]] == [40000, 40000, 22400]
     assert payload["mirrors"] == [] and payload["size"] == 102400
     assert sr.main(["verify", str(out), "--zip", str(z), "--parts-dir", str(parts)]) == 0

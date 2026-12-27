@@ -58,13 +58,18 @@ import pax_signing  # noqa: E402
 # way (Ed25519 signature by a pinned key, then validate_manifest, then the
 # highest-seen and SHA-256 checks), so a channel can only delay an update, never
 # change what gets installed. The repo's previous home stays last as a fallback.
+# v0.8.43: the Codeberg mirror (same code and tags; its releases carry the same
+# signed pax-update.json) comes after the website and before the previous home.
+# Codeberg serves a release's newest asset at /releases/download/latest/<name>.
 REPO_SLUG = "PaxTechnologiesRDNVentures/pax-apple"
 OLD_REPO_SLUG = "paxtechnologies/pax-apple"
 WEBSITE_UPDATES = "https://www.paxpeace.com/updates/"
+CODEBERG_REPO = "https://codeberg.org/paxpeace/pax-apple"
 MANIFEST_URLS = [
     f"https://github.com/{REPO_SLUG}/releases/latest/download/pax-update.json",
     f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@releases/pax-update.json",
     f"{WEBSITE_UPDATES}pax-update.json",
+    f"{CODEBERG_REPO}/releases/download/latest/pax-update.json",
     f"https://github.com/{OLD_REPO_SLUG}/releases/latest/download/pax-update.json",
     f"https://cdn.jsdelivr.net/gh/{OLD_REPO_SLUG}@releases/pax-update.json",
 ]

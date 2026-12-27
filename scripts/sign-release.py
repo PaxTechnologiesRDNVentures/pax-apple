@@ -27,6 +27,8 @@ variable or a file and never printed. See docs/UPDATES.md.
       the server self-updater (reads "version") read it as before.
       v0.8.41: the parts list also gets https://www.paxpeace.com/updates/parts/<version>/
       as its last base URL (off with --no-website-parts); see scripts/stage-website-mirror.py.
+      v0.8.43: and the Codeberg mirror release https://codeberg.org/paxpeace/pax-apple/releases/download/v<version>/
+      just before it (off with --no-codeberg-parts).
   sign-release.py split --zip ZIP --out DIR [--part-size N]
       just the split (prints the parts as JSON).
   sign-release.py verify FILE [--zip ZIP] [--parts-dir DIR]
@@ -54,6 +56,9 @@ REPO_SLUG = "PaxTechnologiesRDNVentures/pax-apple"
 # v0.8.41: every signed parts list also names the copy on www.paxpeace.com (Cloudflare
 # Pages, 25 MiB per file, so the same <20 MB parts fit), after the --part-base URLs.
 WEBSITE_PART_BASE = "https://www.paxpeace.com/updates/parts/{version}/"
+# v0.8.43: and the same parts on the Codeberg mirror's release for the tag (uploaded
+# there with the signed pax-update.json), before the website copy. Off with --no-codeberg-parts.
+CODEBERG_PART_BASE = "https://codeberg.org/paxpeace/pax-apple/releases/download/v{version}/"
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 MAX_ZIP = 400 * 1024 * 1024
 PART_SIZE = 15 * 1024 * 1024          # jsDelivr refuses GitHub files over 20 MB
@@ -100,7 +105,8 @@ def split_zip(zip_path: Path, out_dir: Path, part_size: int = PART_SIZE) -> list
 
 def build_payload(zip_path: Path, version: str, minimum: str, url: str | None,
                   mirrors: list[str], notes: str | None, parts: list[dict] | None = None,
-                  part_bases: list[str] | None = None, website: bool = True) -> dict:
+                  part_bases: list[str] | None = None, website: bool = True,
+                  codeberg: bool = True) -> dict:
     for v in (version, minimum):
         if not VERSION_RE.match(v):
             raise SystemExit(f"bad version {v!r}: use 1.2.3")
@@ -131,6 +137,10 @@ def build_payload(zip_path: Path, version: str, minimum: str, url: str | None,
             raise SystemExit("--part-base URLs must be https:// and end with /")
         if sum(p["size"] for p in parts) != size:
             raise SystemExit("the parts don't add up to the zip")
+        if codeberg:
+            cb = CODEBERG_PART_BASE.format(version=version)
+            if cb not in bases:
+                bases.append(cb)
         if website:
             site = WEBSITE_PART_BASE.format(version=version)
             if site not in bases:
@@ -158,7 +168,7 @@ def cmd_sign(a) -> int:
                          "would refuse the release")
     parts = split_zip(Path(a.zip), Path(a.parts_dir), a.part_size) if a.parts_dir else None
     payload = build_payload(Path(a.zip), a.version, a.minimum_version or a.version, a.url, a.mirror or [],
-                            a.notes, parts, a.part_base, website=not a.no_website_parts)
+                            a.notes, parts, a.part_base, website=not a.no_website_parts, codeberg=not a.no_codeberg_parts)
     doc = pax_signing.sign_document(payload, seed)
     pax_signing.verify_document(doc)                  # belt and braces
     Path(a.out).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
@@ -209,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--part-base", action="append")
     s.add_argument("--no-website-parts", action="store_true",
                    help="don't add the www.paxpeace.com copy of the parts to the signed parts list")
+    s.add_argument("--no-codeberg-parts", action="store_true",
+                   help="don't add the Codeberg mirror's copy of the parts to the signed parts list")
     s.add_argument("--part-size", type=int, default=PART_SIZE)
     sp = sub.add_parser("split")
     sp.add_argument("--zip", required=True)

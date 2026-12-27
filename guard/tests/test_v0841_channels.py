@@ -32,6 +32,7 @@ APP_CHANNELS = [
     f"https://github.com/{NEW}/releases/latest/download/pax-update.json",
     f"https://cdn.jsdelivr.net/gh/{NEW}@releases/pax-update.json",
     "https://www.paxpeace.com/updates/pax-update.json",
+    "https://codeberg.org/paxpeace/pax-apple/releases/download/latest/pax-update.json",   # v0.8.43
     f"https://github.com/{OLD}/releases/latest/download/pax-update.json",
     f"https://cdn.jsdelivr.net/gh/{OLD}@releases/pax-update.json",
 ]
@@ -39,6 +40,7 @@ PACK_CHANNELS = [
     f"https://github.com/{NEW}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{NEW}@filter-packs/",
     "https://www.paxpeace.com/filter-packs/",
+    "https://codeberg.org/paxpeace/pax-apple/releases/download/filter-pack/",          # v0.8.43
     f"https://github.com/{OLD}/releases/download/filter-pack/",
     f"https://cdn.jsdelivr.net/gh/{OLD}@filter-packs/",
 ]
@@ -104,7 +106,7 @@ def test_app_update_first_channel_wins_when_it_answers(tmp_path):
 def test_old_home_is_the_last_fallback(tmp_path):
     up, s, *_ = setup(tmp_path)
     up.urls = list(pu.MANIFEST_URLS)
-    _publish_to(s, APP_CHANNELS[4], version="0.8.1")
+    _publish_to(s, APP_CHANNELS[-1], version="0.8.1")
     assert up.fetch_manifest()["version"] == "0.8.1"
 
 
@@ -157,7 +159,7 @@ def test_filter_pack_from_the_old_home_only_when_the_rest_are_down(tmp_path, pin
     b, man = lists_base.make_bundle(tmp_path, fp.BLOCK)
     st = lists_base.store(tmp_path, b)
     good = fp.pack(man, "2026.1227.2", {"pax-block": lists_base.gz(fp.BLOCK + ["one.example"])})
-    rep = st.update(fp.fetcher(_rebase(good, PACK_CHANNELS[3])))
+    rep = st.update(fp.fetcher(_rebase(good, PACK_CHANNELS[-2])))
     assert rep["ok"] and rep.get("version") == "2026.1227.2", rep
 
 
@@ -170,9 +172,10 @@ def test_signed_parts_list_names_the_website_copy_last(tmp_path):
     jsd = f"https://cdn.jsdelivr.net/gh/{NEW}@releases/parts/0.8.41/"
     gh = f"https://github.com/{NEW}/releases/download/v0.8.41/"
     p = sr.build_payload(z, "0.8.41", "0.8.0", None, [], None, parts, [jsd, gh])
-    assert p["parts"]["base_urls"] == [jsd, gh, "https://www.paxpeace.com/updates/parts/0.8.41/"]
+    assert p["parts"]["base_urls"] == [jsd, gh, "https://codeberg.org/paxpeace/pax-apple/releases/download/v0.8.41/",
+                                       "https://www.paxpeace.com/updates/parts/0.8.41/"]
     assert p["url"] == f"https://github.com/{NEW}/releases/download/v0.8.41/Pax-0.8.41.zip"
-    p2 = sr.build_payload(z, "0.8.41", "0.8.0", None, [], None, parts, [jsd], website=False)
+    p2 = sr.build_payload(z, "0.8.41", "0.8.0", None, [], None, parts, [jsd], website=False, codeberg=False)
     assert p2["parts"]["base_urls"] == [jsd]
     pu.validate_manifest(p)
     assert sr.PART_SIZE < 20 * 1000 * 1000 < 25 * 1024 * 1024    # fits jsDelivr and Cloudflare Pages

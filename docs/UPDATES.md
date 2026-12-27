@@ -31,6 +31,15 @@ and offers **Update now**; updates can't be switched off.
    last (`sign-release.py`, off with `--no-website-parts`); `scripts/stage-website-mirror.py` lays out the
    signed manifest and parts for the website after checking them (every file under 20 MB; Cloudflare Pages
    allows 25 MiB).
+   **v0.8.43:** the Codeberg mirror `codeberg.org/paxpeace/pax-apple` is a channel after the website and
+   before the previous home: `https://codeberg.org/paxpeace/pax-apple/releases/download/latest/pax-update.json`
+   (Codeberg serves the newest release's asset under `download/latest/`; `releases/latest/download/` is a
+   404 there). Each release uploads the same signed `pax-update.json` and the parts to the Codeberg release
+   for its tag, and the signed parts list names
+   `https://codeberg.org/paxpeace/pax-apple/releases/download/v<version>/` just before the website copy
+   (off with `--no-codeberg-parts`). The server self-updater (`server/scripts/pax-server-update.py`,
+   installed by hand at `/opt/pax/pax-server-update.py`) reads the same manifest channel and also clones the
+   tag from Codeberg when GitHub doesn't have it; a tag must name the same commit in every repo that answers.
    **v0.8.6:** the update zip (about 75 MB with the bundled Python) is over jsDelivr's 20 MB per-file
    limit, so the mirror carries it as **parts** of at most 15 MiB (`parts/<version>/Pax-<v>.zip.part-NNN`
    on the `releases` branch, and the same files on the GitHub Release). The signed manifest lists each
